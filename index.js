@@ -60,6 +60,20 @@ function stateFile() {
 
 export const CONTROL_PATH = '/api/dsh-notify/control'
 
+/** Состояние дедупликации push-уведомлений: живёт на диске между запусками. */
+function pushStateFile() {
+  const home = process.env.DSH_HOME
+  const base = typeof home === 'string' && home !== '' ? home : join(homedir(), '.dsh')
+  return join(base, 'dsh-notify', 'push-state.json')
+}
+
+/** История принятых/схлопнутых/подавленных уведомлений — по строке на запрос. */
+function pushHistoryFile() {
+  const home = process.env.DSH_HOME
+  const base = typeof home === 'string' && home !== '' ? home : join(homedir(), '.dsh')
+  return join(base, 'dsh-notify', 'push-history.jsonl')
+}
+
 /** This installed package, the directory a self-update replaces files in. */
 export const PACKAGE_DIR = dirname(fileURLToPath(import.meta.url))
 
@@ -119,6 +133,112 @@ export const UPDATE_FILES = [
   'native/notify.ps1',
   'README.md',
 ]
+
+// --- единый канал уведомлений ----------------------------------------------
+// Любой плагин присылает короткое уведомление на публичный маршрут, а эта пара
+// рисует его серой плашкой в общем стиле. Дедупликация по dedupeKey переживает
+// перезапуск (7 дней на диске), лимит — одно уведомление в минуту на source.
+
+/** Публичный маршрут приёма уведомлений от других плагинов. */
+export const PUSH_PATH = '/api/dsh-notify/push'
+
+/** Одно и то же уведомление (dedupeKey) не повторяется неделю. */
+export const PUSH_DEDUPE_MS = 7 * 24 * 60 * 60 * 1000
+
+/** Не больше одного уведомления в минуту от одного источника. */
+export const PUSH_THROTTLE_MS = 60 * 1000
+
+/** Тона полосы плашки. */
+export const PUSH_TONES = ['info', 'success', 'warn', 'error']
+
+/** Пределы полей: длиннее — отказ, а не тихое обрезание. */
+export const PUSH_MAX_SOURCE = 64
+export const PUSH_MAX_TITLE = 160
+export const PUSH_MAX_MESSAGE = 600
+export const PUSH_MAX_DEDUPE_KEY = 200
+export const PUSH_MAX_ACTIONS = 3
+export const PUSH_MAX_ACTION_ID = 64
+export const PUSH_MAX_ACTION_LABEL = 48
+export const PUSH_MAX_BYTES = 16 * 1024
+
+/** Разобрать и проверить тело push-запроса; на ошибку — понятная причина. */
+export function validatePush(payload) {
+  if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
+    return { ok: false, error: 'тело должно быть JSON-объектом' }
+  }
+  let bytes
+  try {
+    bytes = Buffer.byteLength(JSON.stringify(payload), 'utf8')
+  } catch {
+    return { ok: false, error: 'тело не сериализуется в JSON' }
+  }
+  if (bytes > PUSH_MAX_BYTES) return { ok: false, error: `тело больше ${PUSH_MAX_BYTES} байт` }
+  const source = typeof payload.source === 'string' ? payload.source.trim() : ''
+  if (source === '') return { ok: false, error: 'source обязателен' }
+  if (source.length > PUSH_MAX_SOURCE) return { ok: false, error: `source длиннее ${PUSH_MAX_SOURCE} символов` }
+  if (!/^[a-z0-9][a-z0-9._-]*$/iu.test(source)) {
+    return { ok: false, error: 'source: только буквы, цифры, точка, дефис и подчёркивание' }
+  }
+  const tone = payload.tone === undefined ? 'info' : payload.tone
+  if (typeof tone !== 'string' || !PUSH_TONES.includes(tone)) {
+    return { ok: false, error: `tone: одно из ${PUSH_TONES.join(', ')}` }
+  }
+  const title = typeof payload.title === 'string' ? payload.title.trim() : ''
+  if (title === '') return { ok: false, error: 'title обязателен' }
+  if (title.length > PUSH_MAX_TITLE) return { ok: false, error: `title длиннее ${PUSH_MAX_TITLE} символов` }
+  const message = typeof payload.message === 'string' ? payload.message.trim() : ''
+  if (message.length > PUSH_MAX_MESSAGE) return { ok: false, error: `message длиннее ${PUSH_MAX_MESSAGE} символов` }
+  const rawDedupeKey = payload.dedupeKey === undefined || payload.dedupeKey === null ? '' : payload.dedupeKey
+  if (typeof rawDedupeKey !== 'string') return { ok: false, error: 'dedupeKey должен быть строкой' }
+  const dedupeKey = rawDedupeKey.trim()
+  if (dedupeKey.length > PUSH_MAX_DEDUPE_KEY) {
+    return { ok: false, error: `dedupeKey длиннее ${PUSH_MAX_DEDUPE_KEY} символов` }
+  }
+  const rawActions = payload.actions === undefined || payload.actions === null ? [] : payload.actions
+  if (!Array.isArray(rawActions)) return { ok: false, error: 'actions должен быть массивом' }
+  if (rawActions.length > PUSH_MAX_ACTIONS) return { ok: false, error: `actions: не больше ${PUSH_MAX_ACTIONS}` }
+  const actions = []
+  for (const raw of rawActions) {
+    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { ok: false, error: 'actions: каждый элемент — объект' }
+    }
+    if (raw.type !== 'reload') return { ok: false, error: "actions.type: поддерживается только 'reload'" }
+    const id = raw.id === undefined || raw.id === null ? 'reload' : raw.id
+    if (typeof id !== 'string' || id === '' || id.length > PUSH_MAX_ACTION_ID) {
+      return { ok: false, error: `actions.id: строка до ${PUSH_MAX_ACTION_ID} символов` }
+    }
+    const label = raw.label === undefined || raw.label === null ? '' : raw.label
+    if (typeof label !== 'string' || label.length > PUSH_MAX_ACTION_LABEL) {
+      return { ok: false, error: `actions.label: строка до ${PUSH_MAX_ACTION_LABEL} символов` }
+    }
+    actions.push({ id, label: label.trim(), type: 'reload' })
+  }
+  return { ok: true, push: { source, tone, title, message, dedupeKey, actions } }
+}
+
+/**
+ * Решить судьбу уведомления и обновить состояние: `dedupeKey` внутри 7 дней —
+ * повтор, иначе лимит источника (60 c) — подавление, иначе приём. Состояние
+ * мутируется: так решение и запись на диск остаются одной операцией.
+ */
+export function decidePush(state, push, now = Date.now()) {
+  const at = Number.isFinite(now) ? now : Date.now()
+  if (state === null || typeof state !== 'object') throw new Error('push state must be an object')
+  if (state.dedupe === null || typeof state.dedupe !== 'object' || Array.isArray(state.dedupe)) state.dedupe = {}
+  if (state.throttle === null || typeof state.throttle !== 'object' || Array.isArray(state.throttle)) state.throttle = {}
+  for (const key of Object.keys(state.dedupe)) {
+    if (!Number.isFinite(state.dedupe[key]) || at - state.dedupe[key] >= PUSH_DEDUPE_MS) delete state.dedupe[key]
+  }
+  if (push.dedupeKey !== '' && Number.isFinite(state.dedupe[push.dedupeKey])) {
+    return { ok: true, accepted: false, deduped: true, throttled: false }
+  }
+  if (Number.isFinite(state.throttle[push.source]) && at - state.throttle[push.source] < PUSH_THROTTLE_MS) {
+    return { ok: true, accepted: false, deduped: false, throttled: true }
+  }
+  if (push.dedupeKey !== '') state.dedupe[push.dedupeKey] = at
+  state.throttle[push.source] = at
+  return { ok: true, accepted: true, deduped: false, throttled: false }
+}
 
 /** Collapse whitespace and cap a free-text fragment for a toast. */
 export function clip(value, max = MAX_TEXT) {
@@ -301,6 +421,20 @@ let nativeSpawnTimer = null
       parentSessionId: typeof item.parentSessionId === 'string' ? item.parentSessionId : '',
       active: Number.isFinite(item.active) ? Math.max(0, Math.floor(item.active)) : 0,
       completed: Number.isFinite(item.completed) ? Math.max(0, Math.floor(item.completed)) : 0,
+      // Внешнее уведомление от другого плагина: источник, тон, заголовок и действия.
+      source: typeof item.source === 'string' ? item.source : '',
+      tone: typeof item.tone === 'string' ? item.tone : '',
+      title: typeof item.title === 'string' ? item.title : '',
+      actions: Array.isArray(item.actions)
+        ? item.actions
+          .filter(action => action !== null && typeof action === 'object' && action.type === 'reload')
+          .slice(0, PUSH_MAX_ACTIONS)
+          .map(action => ({
+            id: typeof action.id === 'string' && action.id !== '' ? action.id.slice(0, PUSH_MAX_ACTION_ID) : 'reload',
+            label: typeof action.label === 'string' ? action.label.slice(0, PUSH_MAX_ACTION_LABEL) : '',
+            type: 'reload',
+          }))
+        : [],
     }
     if (item.live === true && record.kind === 'attention') {
       liveAttentions.push({ sessionId: record.sessionId, reason: record.reason, at: record.at })
@@ -315,6 +449,110 @@ let nativeSpawnTimer = null
     waiters.clear()
     for (const wake of parked) wake()
     return record
+  }
+
+  // --- публичный приём уведомлений ----------------------------------------
+  // Дедупликация и лимит лежат на диске: перезапуск хоста не должен
+  // превращаться в повтор уже показанного уведомления.
+
+  /** Состояние дедупликации и лимита по источникам. */
+  let pushState = { dedupe: {}, throttle: {} }
+  try {
+    const stored = JSON.parse(readFileSync(pushStateFile(), 'utf8'))
+    if (stored !== null && typeof stored === 'object' && !Array.isArray(stored)) {
+      pushState = {
+        dedupe: stored.dedupe !== null && typeof stored.dedupe === 'object' && !Array.isArray(stored.dedupe) ? stored.dedupe : {},
+        throttle: stored.throttle !== null && typeof stored.throttle === 'object' && !Array.isArray(stored.throttle) ? stored.throttle : {},
+      }
+    }
+  } catch {
+    // файла ещё нет — приём начинается с чистого состояния
+  }
+
+  /** Сохранить состояние; сбой записи не должен ронять приём. */
+  function savePushState() {
+    try {
+      mkdirSync(dirname(pushStateFile()), { recursive: true })
+      writeFileSync(pushStateFile(), JSON.stringify(pushState) + '\n', 'utf8')
+    } catch {
+      // состояние восстановится по ленте при следующем приёме
+    }
+  }
+
+  /** Одна строка истории: кто, что и как решил приём. */
+  function recordPushHistory(entry) {
+    try {
+      const file = pushHistoryFile()
+      mkdirSync(dirname(file), { recursive: true })
+      let lines = []
+      try {
+        lines = readFileSync(file, 'utf8').split('\n').filter(line => line.trim() !== '')
+      } catch {
+        lines = []
+      }
+      lines.push(JSON.stringify(entry))
+      if (lines.length > 500) lines = lines.slice(lines.length - 400)
+      writeFileSync(file, lines.join('\n') + '\n', 'utf8')
+    } catch {
+      // история — необязательный журнал
+    }
+  }
+
+  /**
+   * Принять уведомление от любого плагина: проверка полей, дедупликация,
+   * лимит источника, запись в историю и публикация в ленту для браузера.
+   * `skipThrottle` — только для важного события самого dsh-notify (например,
+   * «обновление установлено»), которое не должно теряться из-за лимита минуты.
+   */
+  function offerPush(payload, options = {}) {
+    const checked = validatePush(payload)
+    if (checked.ok !== true) {
+      // В отчёт попадает и причина отказа, и то, от кого он пришёл.
+      const raw = payload !== null && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}
+      recordPushHistory({
+        at: new Date().toISOString(),
+        status: 'invalid',
+        error: checked.error,
+        source: typeof raw.source === 'string' ? raw.source.slice(0, PUSH_MAX_SOURCE) : '',
+        title: typeof raw.title === 'string' ? raw.title.slice(0, PUSH_MAX_TITLE) : '',
+      })
+      void appendLog('push', false, checked.error)
+      return { ok: false, accepted: false, deduped: false, throttled: false, error: checked.error }
+    }
+    const push = checked.push
+    let decision = decidePush(pushState, push)
+    if (decision.throttled === true && options.skipThrottle === true) {
+      // Доверенное собственное событие важнее лимита: принимаем и сдвигаем окно.
+      const now = Date.now()
+      if (push.dedupeKey !== '') pushState.dedupe[push.dedupeKey] = now
+      pushState.throttle[push.source] = now
+      decision = { ok: true, accepted: true, deduped: false, throttled: false }
+    }
+    savePushState()
+    const status = decision.accepted === true ? 'accepted' : decision.deduped === true ? 'deduped' : 'throttled'
+    recordPushHistory({
+      at: new Date().toISOString(),
+      status,
+      source: push.source,
+      tone: push.tone,
+      title: push.title,
+      message: push.message,
+      dedupeKey: push.dedupeKey,
+    })
+    if (decision.accepted === true) {
+      publish({
+        kind: 'push',
+        silent: true,
+        source: push.source,
+        tone: push.tone,
+        title: push.title,
+        message: push.message,
+        key: push.dedupeKey,
+        actions: push.actions,
+      })
+    }
+    void appendLog('push', true, `${status}: ${push.source} · ${push.title}`.slice(0, 120))
+    return decision
   }
 
   // --- self-update ---------------------------------------------------------
@@ -345,7 +583,7 @@ let nativeSpawnTimer = null
   let checkPromise
   /** Pending install, so two callers share one download. */
   let installPromise
-  /** Versions already offered as a toast, so one release is announced once. */
+  /** Versions already offered as a push plate, so one release is announced once. */
   const offeredVersions = new Set()
 
   /** A plain copy of the update status for the control route. */
@@ -397,7 +635,15 @@ let nativeSpawnTimer = null
           update.status = 'available'
           if (!offeredVersions.has(version)) {
             offeredVersions.add(version)
-            publish({ kind: 'update', latestVersion: version, currentVersion: update.current, reason: 'update' })
+            // Своё обновление идёт тем же каналом, что и чужие: серая плашка
+            // с понятным текстом вместо отдельного тоста.
+            offerPush({
+              source: 'dsh-notify',
+              tone: 'info',
+              title: 'Доступно обновление dsh-notify',
+              message: `Сейчас ${update.current}, доступна ${version}. Установить можно в «Настройки → Уведомления».`,
+              dedupeKey: `dsh-notify-update:${version}`,
+            })
           }
         } else {
           update.status = 'idle'
@@ -489,8 +735,15 @@ let nativeSpawnTimer = null
         update.restartRequired = true
         update.checkedAt = Date.now()
         offeredVersions.add(version)
-        // Other open pages refresh their status from this record.
-        publish({ kind: 'update-installed', latestVersion: version, currentVersion: version, reason: 'update' })
+        // Установка завершена: та же плашка просит перезагрузить страницу.
+        offerPush({
+          source: 'dsh-notify',
+          tone: 'success',
+          title: 'Обновление dsh-notify установлено',
+          message: `Версия ${version} скачана. Перезагрузите страницу, чтобы загрузить новый код.`,
+          dedupeKey: `dsh-notify-installed:${version}`,
+          actions: [{ id: 'reload', label: 'Перезагрузить', type: 'reload' }],
+        }, { skipThrottle: true })
       } catch (error) {
         update.installError = errorText(error)
         update.status = update.latest !== '' && compareVersions(update.latest, update.current) > 0 ? 'available' : 'error'
@@ -1314,6 +1567,34 @@ let nativeSpawnTimer = null
       return jsonResponse({ ok: false })
     },
   }), 'notify: native control')
+
+  // Публичный приём уведомлений: любой плагин того же профиля присылает сюда
+  // короткое сообщение, а плашку рисует клиентская половина dsh-notify.
+  ctx.effect(() => ctx.connection.fetch.register({
+    path: PUSH_PATH,
+    methods: ['POST'],
+    requestBody: 'buffered',
+    fetch: async request => {
+      const declared = Number(request.headers?.get?.('content-length') ?? 0)
+      if (Number.isFinite(declared) && declared > PUSH_MAX_BYTES) {
+        return jsonResponse({
+          ok: false,
+          accepted: false,
+          deduped: false,
+          throttled: false,
+          error: `тело больше ${PUSH_MAX_BYTES} байт`,
+        }, 413)
+      }
+      let body
+      try {
+        body = await request.json()
+      } catch {
+        body = null
+      }
+      const result = offerPush(body)
+      return jsonResponse(result, result.ok === true ? 200 : 400)
+    },
+  }), 'notify: public push route')
 
   // GitHub is asked shortly after startup and then every few hours; a discovered
   // release is offered to every open page through the feed.

@@ -334,46 +334,38 @@ test('controller: «Обновить» перечитывает настройк
   assert.match(sourceText, /refreshPage,/)
 })
 
-test('плашка обновления называет плагин, показывает версии и не теряет кнопки', () => {
-  const { registered, dictionaries, controller } = boot(undefined, { keepController: true })
+test('обновление больше не рисует свой тост: канал — серая плашка push', () => {
+  const { registered, controller } = boot(undefined, { keepController: true })
   assert.ok(controller !== undefined, 'живой контроллер для плашки')
-
-  // Русская плашка: «Уведомления: доступно обновление», версии — плагин «Уведомления».
-  const ru = dictionaries.find((entry) => entry.language === 'ru').dictionary
-  assert.equal(`${ru.sectionTitle}: ${ru.updateTitle}`, 'Уведомления: доступно обновление')
-  assert.match(`${ru.updatePluginWord} «${ru.sectionTitle}»`, /плагин «Уведомления»/)
-
   try {
+    // Старые записи ленты об обновлении больше не превращаются в тост.
     controller.ingest({ kind: 'update', latestVersion: '1.2.66', currentVersion: '1.2.65' })
+    controller.ingest({ kind: 'update-done', latestVersion: '1.2.67', currentVersion: '1.2.67' })
+    assert.equal(controller.toasts.get().length, 0, 'своего тоста обновления нет')
+
+    // Единый канал: уведомление приходит записью `push` и живёт в store плашек.
+    controller.ingest({
+      kind: 'push',
+      source: 'dsh-expenses',
+      tone: 'info',
+      title: 'Доступно обновление «Расходы»',
+      message: '0.4.17 → 0.4.18',
+      actions: [{ id: 'reload', label: 'Перезагрузить', type: 'reload' }],
+    })
+    assert.equal(controller.toasts.get().length, 0, 'плашка не попадает в стек тостов')
+    assert.equal(controller.plates.get().length, 1, 'плашка в store канала')
+
     const overlay = registered.find((entry) => entry.options.name === 'shell.overlay')
     assert.ok(overlay !== undefined, 'слой плашек зарегистрирован')
     const tree = render(createElement(overlay.component, {}))
-
-    // Заголовок: название плагина + «доступно обновление» (в тесте — английский словарь).
-    const title = find(tree, (element) => element.props.className === 'dsh-ntf-title')[0]
-    assert.ok(title !== undefined, 'заголовок плашки')
-    assert.equal(texts(title).join(''), 'Notifications: update available')
-    assert.match(texts(title).join(''), /Notifications/, 'название плагина в заголовке')
-
-    // Строка версий: название плагина и «установлена → новая».
-    const meta = find(tree, (element) => element.props.className === 'dsh-ntf-meta')[0]
-    assert.ok(meta !== undefined, 'строка версий')
-    assert.equal(texts(meta).join(''), 'plugin «Notifications»: 1.2.65 → 1.2.66')
-
-    // Текст: тоже называет плагин, чтобы было понятно без заголовка.
-    const body = find(tree, (element) => element.props.className === 'dsh-ntf-body')[0]
-    assert.ok(body !== undefined, 'текст плашки')
-    assert.match(texts(body).join(''), /«Notifications» plugin/)
-    assert.match(texts(body).join(''), /1\.2\.66/)
-
-    // Кнопки «Обновить» и × на месте, × действительно закрывает плашку.
-    const updateButton = find(tree, (element) => element.type === 'button' && texts(element).join('') === 'Update')[0]
-    assert.ok(updateButton !== undefined, 'кнопка «Обновить»')
-    assert.equal(typeof updateButton.props.onClick, 'function', 'обновление подключено')
-    const close = find(tree, (element) => element.type === 'button' && element.props['aria-label'] === 'Dismiss')[0]
-    assert.ok(close !== undefined, 'кнопка ×')
-    close.props.onClick({ stopPropagation: () => {} })
-    assert.equal(controller.toasts.get()[0]?.leaving, true, '× помечает плашку закрытой')
+    const plate = find(tree, (element) => String(element.props.className ?? '').startsWith('dsh-ntf-plate '))[0]
+    assert.ok(plate !== undefined, 'серая плашка отрисована')
+    assert.match(plate.props.className, /dsh-ntf-plate-info/)
+    assert.equal(texts(find(plate, (element) => element.props.className === 'dsh-ntf-plate-title')[0]).join(''), 'Доступно обновление «Расходы»')
+    const reload = find(plate, (element) => element.type === 'button' && element.props.className === 'dsh-ntf-plate-btn')[0]
+    assert.ok(reload !== undefined, 'кнопка действия')
+    assert.equal(texts(reload).join(''), 'Перезагрузить')
+    assert.equal(typeof reload.props.onClick, 'function', 'перезагрузка подключена')
   } finally {
     controller.dispose()
   }

@@ -294,5 +294,5 @@ test('выгрузка плагина снимает слушатель и ст�
 })
 
 test('версия поднята на +0.0.1', () => {
-  assert.equal(PACKAGE.version, '1.2.67')
+  assert.equal(PACKAGE.version, '1.2.68')
 })

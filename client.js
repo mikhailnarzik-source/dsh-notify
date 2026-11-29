@@ -8,7 +8,9 @@
  * background-only mode and system notifications.
  *
  * The Host half publishes small records; this half long-polls its authenticated
- * route so an idle page holds one quiet request instead of a timer loop.
+ * route so an idle page holds one quiet request instead of a timer loop. The same
+ * feed carries gray "push" plates from other plugins — signatures like an
+ * available update or a restart request, one plate per source with a Reload action.
  */
 
 window.__ModuleLoader__.load({
@@ -28,6 +30,10 @@ window.__ModuleLoader__.load({
     const HISTORY_KEY = 'dsh-notify:history:v1'
     const HISTORY_LIMIT = 10
     const MAX_VISIBLE = 4
+    /** Тона полосы слева у серых плашек единого канала уведомлений. */
+    const PUSH_TONES = ['info', 'success', 'warn', 'error']
+    /** Сколько чужих уведомлений держим одновременно; на один source — одно. */
+    const MAX_PLATES = 3
 
     // Собственная панель плагина в левой панели: ключ main-панели и id строки
     // обязаны совпадать, иначе клик не найдёт страницу. id в состоянии
@@ -129,6 +135,7 @@ window.__ModuleLoader__.load({
         untitledSession: 'Без названия',
         open: 'Перейти',
         dismiss: 'Закрыть',
+        reloadPage: 'Перезагрузить',
         muteAction: 'Без звука 15 мин',
         unmuteAction: 'Включить звук',
         subagentBadge: 'субагент',
@@ -226,11 +233,7 @@ window.__ModuleLoader__.load({
         clear: 'Очистить',
         previewSession: 'Пример задачи',
         previewErrorText: 'Не удалось выполнить запрос к модели.',
-        updateTitle: 'доступно обновление',
-        updateBody: 'Вышла версия плагина «Уведомления» {version}.',
         updateNow: 'Обновить',
-        updateDoneTitle: 'обновление установлено',
-        updatePluginWord: 'плагин',
         updateGroup: 'Обновления',
         updateCurrent: 'Установленная версия',
         updateStatus: 'Проверка обновлений',
@@ -284,6 +287,7 @@ window.__ModuleLoader__.load({
         untitledSession: 'Untitled',
         open: 'Open',
         dismiss: 'Dismiss',
+        reloadPage: 'Reload',
         muteAction: 'Mute 15 min',
         unmuteAction: 'Unmute',
         subagentBadge: 'subagent',
@@ -381,11 +385,7 @@ window.__ModuleLoader__.load({
         clear: 'Clear',
         previewSession: 'Example task',
         previewErrorText: 'The model request failed.',
-        updateTitle: 'update available',
-        updateBody: 'A new version of the «Notifications» plugin is out: {version}.',
         updateNow: 'Update',
-        updateDoneTitle: 'update installed',
-        updatePluginWord: 'plugin',
         updateGroup: 'Updates',
         updateCurrent: 'Installed version',
         updateStatus: 'Update check',
@@ -439,8 +439,24 @@ window.__ModuleLoader__.load({
 .dsh-ntf-kind-done{--dsh-ntf-accent:var(--dsw-alias-state-success-primary)}
 .dsh-ntf-kind-attention{--dsh-ntf-accent:var(--dsw-alias-state-warn-primary)}
 .dsh-ntf-kind-error{--dsh-ntf-accent:var(--dsw-alias-state-error-primary)}
-.dsh-ntf-kind-update{--dsh-ntf-accent:var(--dsw-alias-brand-primary)}
-.dsh-ntf-kind-update-done{--dsh-ntf-accent:var(--dsw-alias-state-success-primary)}
+/* Единый канал уведомлений: серая плашка surface-2, рамка border-l2,
+   полоса тона 3px слева, radius 10; кнопка «Перезагрузить» — по гайду. */
+.dsh-ntf-plate{--dsh-ntf-tone:var(--dsw-alias-brand-primary);position:relative;box-sizing:border-box;display:flex;gap:10px;width:min(400px,100%);max-width:100%;padding:12px 12px 12px 15px;pointer-events:auto;border:1px solid var(--dsw-alias-border-l2);border-radius:10px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);font-size:13px;line-height:20px;box-shadow:0 16px 34px -24px color-mix(in srgb, var(--dsw-alias-label-primary) 45%, transparent);animation:dsh-ntf-enter .18s ease-out both}
+.dsh-ntf-plate::before{content:'';position:absolute;top:0;bottom:0;left:0;width:3px;border-radius:10px 0 0 10px;background:var(--dsh-ntf-tone)}
+.dsh-ntf-plate-info{--dsh-ntf-tone:var(--dsw-alias-brand-primary)}
+.dsh-ntf-plate-success{--dsh-ntf-tone:var(--dsw-alias-state-success-primary)}
+.dsh-ntf-plate-warn{--dsh-ntf-tone:var(--dsw-alias-state-warn-primary)}
+.dsh-ntf-plate-error{--dsh-ntf-tone:var(--dsw-alias-state-error-primary)}
+.dsh-ntf-plate-body{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.dsh-ntf-plate-title{font-size:13px;font-weight:600;line-height:20px;overflow-wrap:normal;word-break:normal;hyphens:auto}
+.dsh-ntf-plate-text{margin:0;color:var(--dsw-alias-label-secondary);font-size:12.5px;line-height:18px;text-align:justify;hyphens:auto;overflow-wrap:anywhere}
+.dsh-ntf-plate-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.dsh-ntf-plate-btn{appearance:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:32px;padding:0 12px;border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 55%, transparent);border-radius:10px;background:color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);color:var(--dsw-alias-brand-primary);font:inherit;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;transition:background .12s ease,border-color .12s ease}
+.dsh-ntf-plate-btn:hover{background:color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, transparent)}
+.dsh-ntf-plate-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.dsh-ntf-plate-close{appearance:none;display:inline-flex;flex:none;align-self:flex-start;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:15px;line-height:1;cursor:pointer;transition:background .12s ease,color .12s ease}
+.dsh-ntf-plate-close:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);color:var(--dsw-alias-label-primary)}
+.dsh-ntf-plate-close:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh-ntf-card.is-subagent{--dsh-ntf-accent:#5AA7FF}
 .dsh-ntf-kind-chip{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;margin-left:8px;padding:0 8px;border:1px solid color-mix(in srgb, currentColor 45%, transparent);border-radius:10px;font-size:0.78em;font-weight:600;letter-spacing:0.02em;text-transform:uppercase;vertical-align:middle;white-space:nowrap}
 .dsh-ntf-kind-chip.kind-done{color:#3BD69A;background:rgba(59,214,154,0.16)}
@@ -599,6 +615,7 @@ window.__ModuleLoader__.load({
 .dsh-ntf-preview-body{margin-top:10px}
 .dsh-ntf-preview-body[hidden]{display:none}
 @media (max-width:760px){.dsh-ntf-settings-inner{padding:18px 16px 32px !important}.dsh-ntf-page-actions{margin-left:0;width:100%;justify-content:flex-start}.dsh-ntf-savebar-actions{width:100%;margin-left:0}.dsh-ntf-savebar-actions .dsh-ntf-save{flex:1 1 auto}.dsh-ntf-acc-toggle{padding:12px}.dsh-ntf-acc-body{padding:0 12px 12px;padding-top:12px}.dsh-ntf-row{gap:10px}.dsh-ntf-row-control{justify-content:flex-start}}
+@media (max-width:640px){.dsh-ntf-plate{padding:12px 10px 12px 13px}.dsh-ntf-plate-btn{flex:1 1 auto}}
 @media (prefers-reduced-motion: reduce){.dsh-ntf-card{animation:none}.dsh-ntf-progress{animation:none}}
 `
 
@@ -951,25 +968,6 @@ window.__ModuleLoader__.load({
     /** The localized title, meta line and body for one record. */
     function describe(record) {
       const session = record.sessionTitle !== '' ? record.sessionTitle : t('untitledSession')
-      if (record.kind === 'update') {
-        const latest = typeof record.latestVersion === 'string' ? record.latestVersion : ''
-        const installed = typeof record.currentVersion === 'string' ? record.currentVersion : ''
-        // Плашка называет плагин: иначе «Доступно обновление» не говорит, чьё оно.
-        const versions = installed !== '' && latest !== '' ? `${installed} → ${latest}` : latest
-        return {
-          title: `${t('sectionTitle')}: ${t('updateTitle')}`,
-          meta: `${t('updatePluginWord')} «${t('sectionTitle')}»: ${versions}`,
-          body: t('updateBody', { version: latest }),
-        }
-      }
-      if (record.kind === 'update-done') {
-        const version = typeof record.latestVersion === 'string' ? record.latestVersion : ''
-        return {
-          title: `${t('sectionTitle')}: ${t('updateDoneTitle')}`,
-          meta: `${t('updatePluginWord')} «${t('sectionTitle')}»: ${version}`,
-          body: t('updateRestart'),
-        }
-      }
       if (record.subagent === true) {
         const agent = typeof record.agentTitle === 'string' && record.agentTitle !== '' ? record.agentTitle : t('subagentFallback')
         const parent = typeof record.parentTitle === 'string' && record.parentTitle !== '' ? record.parentTitle : t('untitledSession')
@@ -1092,14 +1090,9 @@ window.__ModuleLoader__.load({
       const kindShort = item.kind === 'error' ? t('kindShortError') : item.kind === 'attention' ? t('kindShortAttention') : t('kindShortDone')
       const kindBadge = h('span', { className: `dsh-ntf-kind-chip kind-${item.kind}` }, kindShort)
       const openable = item.sessionId !== ''
-      const updatable = item.kind === 'update'
       const onOpen = event => {
         if (event !== undefined) event.stopPropagation()
         props.onOpen(item)
-      }
-      const onUpdate = event => {
-        if (event !== undefined) event.stopPropagation()
-        if (typeof props.onUpdate === 'function') props.onUpdate(item)
       }
       const keyboard = openable
         ? {
@@ -1160,9 +1153,6 @@ window.__ModuleLoader__.load({
             kindBadge,
             item.count > 1 ? h('span', { className: 'dsh-ntf-count' }, `×${item.count}`) : null),
           h('div', { className: 'dsh-ntf-inline' }, info.body)),
-        updatable
-          ? h('button', { type: 'button', className: 'dsh-ntf-action', onClick: onUpdate }, t('updateNow'))
-          : null,
         close,
         mute,
         progress)
@@ -1185,11 +1175,9 @@ window.__ModuleLoader__.load({
             info.title,
             item.count > 1 ? h('span', { className: 'dsh-ntf-count' }, `×${item.count}`) : null),
           h('div', { className: 'dsh-ntf-banner-body' }, info.body)),
-        updatable
-          ? h('button', { type: 'button', className: 'dsh-ntf-action', onClick: onUpdate }, t('updateNow'))
-          : openable
-            ? h('button', { type: 'button', className: 'dsh-ntf-action', onClick: onOpen }, t('open'))
-            : null,
+        openable
+          ? h('button', { type: 'button', className: 'dsh-ntf-action', onClick: onOpen }, t('open'))
+          : null,
         close,
         mute,
         progress)
@@ -1215,14 +1203,45 @@ window.__ModuleLoader__.load({
         close),
       h('p', { className: 'dsh-ntf-body' }, info.body),
       h('div', { className: 'dsh-ntf-foot' },
-        updatable
-          ? h('button', { type: 'button', className: 'dsh-ntf-action', onClick: onUpdate }, t('updateNow'))
-          : openable
-            ? h('button', { type: 'button', className: 'dsh-ntf-action', onClick: onOpen }, t('open'))
-            : null,
+        openable
+          ? h('button', { type: 'button', className: 'dsh-ntf-action', onClick: onOpen }, t('open'))
+          : null,
         mute,
         h('span', { className: 'dsh-ntf-time' }, formatClock(item.at))),
       progress)
+    }
+
+    /**
+     * Одна серая плашка единого канала: полоса тона 3px слева, заголовок, текст
+     * и действия. Единственное поддерживаемое действие — перезагрузка страницы.
+     */
+    function PushPlate(props) {
+      const plate = props.plate
+      const reload = plate.actions.filter(action => action.type === 'reload')
+      return h('div', {
+        className: `dsh-ntf-plate dsh-ntf-plate-${plate.tone}`,
+        role: plate.tone === 'error' ? 'alert' : 'status',
+        'data-source': plate.source,
+      },
+      h('div', { className: 'dsh-ntf-plate-body' },
+        h('div', { className: 'dsh-ntf-plate-title' }, plate.title),
+        plate.message === '' ? null : h('p', { className: 'dsh-ntf-plate-text' }, plate.message),
+        reload.length === 0
+          ? null
+          : h('div', { className: 'dsh-ntf-plate-actions' }, reload.map(action =>
+              h('button', {
+                key: action.id,
+                type: 'button',
+                className: 'dsh-ntf-plate-btn',
+                onClick: () => props.onReload(),
+              }, action.label === '' ? t('reloadPage') : action.label)))),
+      h('button', {
+        type: 'button',
+        className: 'dsh-ntf-plate-close',
+        'aria-label': t('dismiss'),
+        title: t('dismiss'),
+        onClick: () => props.onClose(plate.source),
+      }, h('span', { 'aria-hidden': true }, '✕')))
     }
 
     /** The frame-wide stack; the overlay layer stays click-through around each card. */
@@ -1231,6 +1250,7 @@ window.__ModuleLoader__.load({
       useStore(controller.localeTick)
       const settings = useStore(controller.settings)
       const items = useStore(controller.toasts)
+      const plates = useStore(controller.plates)
       const subagents = useStore(controller.subagentStats)
       const variant = pick(settings.variant, VARIANTS, DEFAULTS.variant)
       const position = pick(settings.position, POSITIONS, DEFAULTS.position)
@@ -1259,6 +1279,12 @@ window.__ModuleLoader__.load({
       },
       h('style', null, CSS),
       subagentChip,
+      plates.map(plate => h(PushPlate, {
+        key: `push:${plate.source}`,
+        plate,
+        onClose: controller.dismissPlate,
+        onReload: controller.reloadPage,
+      })),
       items.map(item => h(ToastCard, {
         key: item.uid,
         item,
@@ -1271,7 +1297,6 @@ window.__ModuleLoader__.load({
         onMute: controller.muteSound,
         muted: Date.now() < (settings.mutedUntil ?? 0),
         onOpen: controller.openFromToast,
-        onUpdate: controller.installUpdateFromToast,
       })))
     }
 
@@ -1837,8 +1862,8 @@ window.__ModuleLoader__.load({
         restartRequired: false,
         source: '',
       })
-      /** Releases already offered as a toast in this page. */
-      const offeredUpdates = new Set()
+      /** Серые плашки единого канала: по одной на source, новые вытесняют старые. */
+      const plates = createStore([])
       /** Счётчик субагентов от хоста: сколько работают и сколько завершили. */
       const subagentStats = createStore({ active: 0, completed: 0 })
       const localeTickStore = createStore(0)
@@ -2209,7 +2234,7 @@ window.__ModuleLoader__.load({
         setTimer(`auto:${toast.uid}`, () => dismiss(toast.uid), toast.duration)
       }
 
-      /** Mirror the Host's self-update status and offer a discovered release. */
+      /** Mirror the Host's self-update status; the release offer comes as a push plate. */
       function applyUpdateState(next) {
         if (next === null || typeof next !== 'object') return undefined
         const state = {
@@ -2223,35 +2248,58 @@ window.__ModuleLoader__.load({
           source: typeof next.source === 'string' ? next.source : '',
         }
         updateState.set(state)
-        if (state.status === 'available' && state.latest !== '') offerUpdate(state.latest, state.current)
         return state
       }
 
-      /** Show the update toast once per release, respecting the toast settings. */
-      function offerUpdate(latest, current) {
-        if (offeredUpdates.has(latest)) return
-        offeredUpdates.add(latest)
-        const config = settings.get()
-        if (config.notifications !== true || config.gameMode === true) return
-        const windowActive = typeof document !== 'undefined'
-          && document.hasFocus()
-          && document.visibilityState !== 'hidden'
-        uid += 1
-        pushToast({
-          uid,
-          kind: 'update',
-          sessionId: '',
-          sessionTitle: '',
-          reason: 'update',
-          tool: '',
-          question: '',
-          message: '',
-          durationMs: 0,
-          at: Date.now(),
-          sticky: false,
-          latestVersion: latest,
-          currentVersion: current,
-        }, config, { duration: 15_000, unseen: !windowActive })
+      // --- единый канал уведомлений ---------------------------------------
+      // Чужие плагины присылают уведомления на публичный маршрут хоста, хост
+      // кладёт их в ленту, а страница рисует серую плашку: одна на source.
+      // Плашки не зависят от настроек тостов — это отдельный канал.
+
+      /** Привести запись ленты к плашке; невалидная запись молча отбрасывается. */
+      function pushPlate(item) {
+        const source = typeof item.source === 'string' ? item.source.trim().slice(0, 64) : ''
+        const title = typeof item.title === 'string' ? item.title.trim().slice(0, 160) : ''
+        if (source === '' || title === '') return false
+        const tone = PUSH_TONES.includes(item.tone) ? item.tone : 'info'
+        const message = typeof item.message === 'string' ? item.message.trim().slice(0, 600) : ''
+        const actions = Array.isArray(item.actions)
+          ? item.actions
+            .filter(action => action !== null && typeof action === 'object' && action.type === 'reload')
+            .slice(0, 3)
+            .map(action => ({
+              id: typeof action.id === 'string' && action.id !== '' ? action.id : 'reload',
+              label: typeof action.label === 'string' ? action.label.slice(0, 48) : '',
+              type: 'reload',
+            }))
+          : []
+        const plate = {
+          source,
+          tone,
+          title,
+          message,
+          actions,
+          at: Number.isFinite(item.at) ? item.at : Date.now(),
+        }
+        // Не более одной плашки на source: новое уведомление заменяет старое.
+        const next = plates.get().filter(entry => entry.source !== source)
+        next.push(plate)
+        plates.set(next.slice(-MAX_PLATES))
+        return true
+      }
+
+      /** Закрыть плашку источника. */
+      function dismissPlate(source) {
+        plates.set(plates.get().filter(plate => plate.source !== source))
+      }
+
+      /** Действие «Перезагрузить»: единственное, что поддерживает канал. */
+      function reloadPage() {
+        try {
+          window.location.reload()
+        } catch {
+          // Перезагрузка недоступна (например, в тестовом окружении).
+        }
       }
 
       /** Read the current self-update status without asking GitHub. */
@@ -2293,31 +2341,9 @@ window.__ModuleLoader__.load({
           updateState.set({ ...updateState.get(), status: 'available', installError: t('updateControlFailed') })
           return
         }
-        const state = applyUpdateState(result.state)
-        if (state !== undefined && state.status === 'installed') {
-          uid += 1
-          pushToast({
-            uid,
-            kind: 'update-done',
-            sessionId: '',
-            sessionTitle: '',
-            reason: 'update',
-            tool: '',
-            question: '',
-            message: '',
-            durationMs: 0,
-            at: Date.now(),
-            sticky: false,
-            latestVersion: state.latest,
-            currentVersion: state.current,
-          }, settings.get(), { duration: 15_000 })
-        }
-      }
-
-      /** The toast action: close the offer, then install. */
-      function installUpdateFromToast(item) {
-        if (item !== null && typeof item === 'object' && item.uid !== undefined) dismiss(item.uid)
-        void installUpdate()
+        // Установка завершена; плашку «Перезагрузить» публикует хост тем же
+        // каналом уведомлений, поэтому свой тост здесь больше не нужен.
+        applyUpdateState(result.state)
       }
 
       function systemNotify(record) {
@@ -2347,6 +2373,14 @@ window.__ModuleLoader__.load({
 
       function ingest(item, options = {}) {
         if (disposed || item === null || typeof item !== 'object') return
+        // Уведомление от другого плагина — серая плашка, а не тост.
+        if (item.kind === 'push') {
+          pushPlate(item)
+          return
+        }
+        // Записи ленты старого образца об обновлении: обновления теперь идут
+        // тем же каналом, поэтому не превращаем их в «задачу завершена».
+        if (item.kind === 'update' || item.kind === 'update-installed' || item.kind === 'update-done') return
         // Хост сообщил новое состояние счётчика субагентов — это не плашка.
         if (item.kind === 'subagents') {
           subagentStats.set({
@@ -2376,21 +2410,6 @@ window.__ModuleLoader__.load({
               if (toast.sessionId === item.sessionId && toast.leaving !== true) dismiss(toast.uid)
             }
           }
-          return
-        }
-        // A newer release discovered by the Host.
-        if (item.kind === 'update') {
-          const latest = typeof item.latestVersion === 'string' ? item.latestVersion : ''
-          if (latest !== '') {
-            const current = typeof item.currentVersion === 'string' ? item.currentVersion : ''
-            updateState.set({ ...updateState.get(), status: 'available', latest, current: current || updateState.get().current })
-            offerUpdate(latest, current)
-          }
-          return
-        }
-        // Another page installed the release; refresh without announcing it.
-        if (item.kind === 'update-installed') {
-          void refreshUpdate()
           return
         }
         const key = typeof item.key === 'string' ? item.key : ''
@@ -2585,6 +2604,7 @@ window.__ModuleLoader__.load({
       return {
         settings,
         toasts,
+        plates,
         history,
         subagentStats,
         localeTick: localeTickStore,
@@ -2594,10 +2614,11 @@ window.__ModuleLoader__.load({
         updateState,
         checkUpdates,
         installUpdate,
-        installUpdateFromToast,
         refreshUpdate,
         refreshPage,
         dismiss,
+        dismissPlate,
+        reloadPage,
         openFromToast,
         setActiveSession,
         clearActiveSession,
