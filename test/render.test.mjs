@@ -184,6 +184,8 @@ test('шапка: иконка 52, заголовок, подзаголовок,
   assert.ok(refresh !== undefined, 'кнопка «Обновить»')
   assert.equal(refresh.type, 'button')
   assert.equal(texts(refresh).join(''), 'Refresh')
+  assert.equal(refresh.props.title, 'Re-read the settings, history and update status', 'у «Обновить» есть title')
+  assert.equal(refresh.props['aria-label'], 'Refresh')
 })
 
 test('чип меняется на «выключено», когда плашки отключены', () => {
@@ -307,9 +309,49 @@ test('CSS страницы: токены DSH, карточки, шапка, ад
   assert.match(css, /\.dsh-ntf-chip-dot\{[^}]*width:6px[^}]*height:6px/, 'точка-индикатор 6px')
   assert.match(css, /\.dsh-ntf-chip-dot\{[^}]*background:currentColor/, 'точка наследует цвет чипа')
   assert.doesNotMatch(css, /\.dsh-ntf-chip\{[^}]*border-radius:999/, 'чип больше не пилюля')
+  assert.match(css, /\.dsh-ntf-count\{[^}]*height:32px/, 'чип счётчика — 32')
   assert.match(css, /:focus-visible/)
   assert.match(css, /:disabled\{opacity:\.55/)
   assert.match(css, /@media \(max-width:760px\)/)
+})
+
+test('сегменты и чипы счётчиков — единая система 32/10, а не 26/7 и не 22', () => {
+  const page = renderPage(undefined)
+  const css = texts(find(page, (element) => element.type === 'style')[0]).join('')
+  // Сегментные кнопки настроек: высота 32, радиус 10 (было 26/7).
+  assert.match(css, /\.dsh-ntf-seg-btn\{[^}]*height:32px/, 'сегмент — высота 32')
+  assert.match(css, /\.dsh-ntf-seg-btn\{[^}]*border-radius:10px/, 'сегмент — радиус 10, а не 7')
+  assert.doesNotMatch(css, /\.dsh-ntf-seg-btn\{[^}]*height:26px/, 'старая высота 26 не осталась')
+  assert.doesNotMatch(css, /\.dsh-ntf-seg-btn\{[^}]*border-radius:7px/, 'старый радиус 7 не остался')
+  // Чипы счётчиков и вида уведомления: 32/10 (было 22).
+  for (const selector of ['.dsh-ntf-count', '.dsh-ntf-kind-chip']) {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const body = new RegExp(escaped + '\\{[^}]*\\}').exec(css)
+    assert.ok(body, `нет правила ${selector}`)
+    assert.match(body[0], /height:32px/, `${selector}: высота 32`)
+    assert.match(body[0], /border-radius:10px/, `${selector}: радиус 10`)
+    assert.doesNotMatch(body[0], /height:22px/, `${selector}: старая высота 22 не осталась`)
+  }
+  // Длинные абзацы — по ширине с переносами.
+  for (const selector of ['.dsh-ntf-lead', '.dsh-ntf-note', '.dsh-ntf-row-desc', '.dsh-ntf-page-sub']) {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const body = new RegExp(escaped + '\\{[^}]*\\}').exec(css)
+    assert.ok(body, `нет правила ${selector}`)
+    assert.match(body[0], /text-align:justify/, `${selector}: justify`)
+    assert.match(body[0], /hyphens:auto/, `${selector}: hyphens`)
+  }
+})
+
+test('plugins.detail.section: карточка настроек уведомлений на странице «Плагины»', () => {
+  const { registered } = boot(undefined)
+  const detail = registered.find((entry) => entry.options.name === 'plugins.detail.section')
+  assert.ok(detail !== undefined, 'секция plugins.detail.section зарегистрирована')
+  assert.equal(detail.options.id, 'dsh-notify-detail')
+  const own = render(createElement(detail.component, { subject: { kind: 'bundle', pkg: { name: 'dsh-notify' } } }))
+  assert.ok(own !== null, 'своя карточка плагина отрисована')
+  assert.match(String(own.props.className), /dsh-ntf-settings-embedded/, 'встроенный режим без своей высоты/скролла')
+  const foreign = render(createElement(detail.component, { subject: { kind: 'bundle', pkg: { name: 'dsh-other' } } }))
+  assert.equal(foreign, null, 'чужая карточка плагина не рисуется')
 })
 
 test('словари ru/en: одинаковый набор ключей и новые подписи шапки', () => {

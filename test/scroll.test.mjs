@@ -22,12 +22,12 @@ const PACKAGE = JSON.parse(await readFile(new URL('../package.json', import.meta
 
 const PLUGIN = "dsh-notify"
 const PACKAGE_NAME = PACKAGE.name
-const VERSION = "1.2.69"
+const VERSION = "1.2.70"
 const ROOT_SELECTOR = ".dsh-ntf-settings"
 const ARCH = "inner"
 const INNER_SELECTOR = ".dsh-ntf-settings-scroll"
 const CONTENT_SELECTOR = ".dsh-ntf-settings-inner"
-const HAS_DETAIL = false
+const HAS_DETAIL = true
 const HAS_WRAPPER = false
 
 /** Поддельный React: хуки возвращают начальные значения, разметка не меняется. */
@@ -317,9 +317,17 @@ test('main-панель: корень ограничивает высоту и �
   }
 })
 
-test('секция plugins.detail.section плагином не регистрируется', () => {
-  const names = boot().map((slot) => slot.options?.name)
-  assert.ok(!names.includes('plugins.detail.section'), 'неожиданная секция plugins.detail.section')
+test('секция plugins.detail.section: карточка страницы плагина на месте', () => {
+  const slots = boot()
+  const detail = slots.find((slot) => slot.options?.name === 'plugins.detail.section')
+  assert.ok(detail, 'секция plugins.detail.section зарегистрирована')
+  assert.equal(detail.options.id, 'dsh-notify-detail')
+  assert.equal(detail.options.locale, 'dsh-notify')
+  const tree = renderSlot(slots, 'plugins.detail.section', { subject: { kind: 'bundle', pkg: { name: PACKAGE_NAME } } })
+  const root = rootElement(tree)
+  assert.match(root.props.className, /^dsh-ntf-settings dsh-ntf-settings-embedded$/, 'секция рендерит страницу настроек уведомлений встроенно')
+  const foreign = expand(detail.component({ subject: { kind: 'bundle', pkg: { name: 'dsh-other' } } }))
+  assert.equal(foreign, null, 'чужая страница плагина не рисуется')
 })
 
 

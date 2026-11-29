@@ -154,6 +154,16 @@ window.__ModuleLoader__.load({
         pageChipOn: 'Плашки включены',
         pageChipOff: 'Плашки выключены',
         pageRefresh: 'Обновить',
+        pageRefreshHint: 'Перечитать настройки, историю и статус обновлений',
+        saveHint: 'Сохранить изменения этой группы настроек',
+        revertHint: 'Вернуть сохранённые значения этой группы',
+        exampleToggleHint: 'Показать или скрыть предпросмотр плашки',
+        permissionHint: 'Запросить разрешение на системные уведомления',
+        updateCheckHint: 'Проверить доступные обновления плагина',
+        updateInstallHint: 'Установить доступное обновление',
+        nativeShowHint: 'Показать пример нативной карточки поверх окон',
+        historyOpenHint: 'Открыть сессию, к которой относится уведомление',
+        clearHint: 'Очистить историю уведомлений (нужно подтверждение)',
         settingsLead: 'Плашка появляется, только если вы не в той сессии, где что-то произошло, или окно приложения не в фокусе. Звук звучит всегда — даже когда вы в этой сессии.',
         groupLook: 'Оформление',
         themeLabel: 'Тема плашек',
@@ -306,6 +316,16 @@ window.__ModuleLoader__.load({
         pageChipOn: 'Toasts on',
         pageChipOff: 'Toasts off',
         pageRefresh: 'Refresh',
+        pageRefreshHint: 'Re-read the settings, history and update status',
+        saveHint: 'Save the changes of this settings group',
+        revertHint: 'Restore the saved values of this group',
+        exampleToggleHint: 'Show or hide the toast preview',
+        permissionHint: 'Ask for the system notification permission',
+        updateCheckHint: 'Check for a new plugin version',
+        updateInstallHint: 'Install the available update',
+        nativeShowHint: 'Show a sample native card above the windows',
+        historyOpenHint: 'Open the session this notification belongs to',
+        clearHint: 'Clear the notification history (asks for confirmation)',
         settingsLead: 'A toast appears only when you are not in the chat where it happened, or the app window is not focused. Sound always plays — even while you are in that chat.',
         groupLook: 'Appearance',
         themeLabel: 'Toast theme',
@@ -458,7 +478,7 @@ window.__ModuleLoader__.load({
 .dsh-ntf-plate-close:hover{background:color-mix(in srgb, var(--dsw-alias-label-primary) 10%, transparent);color:var(--dsw-alias-label-primary)}
 .dsh-ntf-plate-close:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh-ntf-card.is-subagent{--dsh-ntf-accent:#5AA7FF}
-.dsh-ntf-kind-chip{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;margin-left:8px;padding:0 8px;border:1px solid color-mix(in srgb, currentColor 45%, transparent);border-radius:10px;font-size:0.78em;font-weight:600;letter-spacing:0.02em;text-transform:uppercase;vertical-align:middle;white-space:nowrap}
+.dsh-ntf-kind-chip{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:32px;margin-left:8px;padding:0 12px;border:1px solid color-mix(in srgb, currentColor 45%, transparent);border-radius:10px;font-size:0.78em;font-weight:600;letter-spacing:0.02em;text-transform:uppercase;vertical-align:middle;white-space:nowrap}
 .dsh-ntf-kind-chip.kind-done{color:#3BD69A;background:rgba(59,214,154,0.16)}
 .dsh-ntf-kind-chip.kind-attention{color:#F0BE58;background:rgba(240,190,88,0.16)}
 .dsh-ntf-kind-chip.kind-error{color:#F07B7B;background:rgba(240,123,123,0.16)}
@@ -483,9 +503,9 @@ window.__ModuleLoader__.load({
 .dsh-ntf-icon{display:inline-flex;flex:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb, var(--dsh-ntf-accent) 14%, transparent);color:var(--dsh-ntf-accent)}
 .dsh-ntf-compact .dsh-ntf-icon{width:28px;height:28px;border-radius:9px}
 .dsh-ntf-title{display:flex;align-items:center;gap:6px;font-size:1.04em;font-weight:var(--dsh-ntf-title-weight,600);line-height:1.45em;color:var(--dsh-ntf-text)}
-.dsh-ntf-count{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;padding:0 8px;border:1px solid color-mix(in srgb, var(--dsh-ntf-accent) 45%, transparent);border-radius:10px;background:color-mix(in srgb, var(--dsh-ntf-accent) 15%, transparent);color:var(--dsh-ntf-accent);font-size:0.85em;font-weight:600;line-height:1}
+.dsh-ntf-count{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:32px;padding:0 12px;border:1px solid color-mix(in srgb, var(--dsh-ntf-accent) 45%, transparent);border-radius:10px;background:color-mix(in srgb, var(--dsh-ntf-accent) 15%, transparent);color:var(--dsh-ntf-accent);font-size:0.85em;font-weight:600;line-height:1}
 .dsh-ntf-meta{overflow:hidden;color:var(--dsh-ntf-muted);font-size:0.88em;line-height:1.4em;white-space:nowrap;text-overflow:ellipsis}
-.dsh-ntf-body{margin:8px 0 0;color:var(--dsh-ntf-text);font-size:1em;line-height:1.46em;overflow-wrap:anywhere}
+.dsh-ntf-body{margin:8px 0 0;color:var(--dsh-ntf-text);font-size:1em;line-height:1.46em;overflow-wrap:anywhere;text-align:justify;hyphens:auto}
 .dsh-ntf-compact{display:flex;align-items:center;gap:10px;padding:11px 11px 11px 14px}
 .dsh-ntf-compact-body{display:flex;flex:1;flex-direction:column;gap:1px;min-width:0}
 .dsh-ntf-inline{overflow:hidden;color:var(--dsh-ntf-muted);font-size:0.92em;line-height:1.4em;white-space:nowrap;text-overflow:ellipsis}
@@ -496,7 +516,7 @@ window.__ModuleLoader__.load({
 .dsh-ntf-time{margin-left:auto;color:var(--dsh-ntf-muted);font-size:0.85em;font-variant-numeric:tabular-nums}
 .dsh-ntf-banner{display:flex;align-items:center;gap:11px;padding:12px 12px 12px 15px}
 .dsh-ntf-banner-text{display:flex;flex:1;flex-direction:column;gap:1px;min-width:0}
-.dsh-ntf-banner-body{color:var(--dsh-ntf-muted);font-size:0.92em;line-height:1.42em;overflow-wrap:anywhere}
+.dsh-ntf-banner-body{color:var(--dsh-ntf-muted);font-size:0.92em;line-height:1.42em;overflow-wrap:anywhere;text-align:justify;hyphens:auto}
 .dsh-ntf-close{display:inline-flex;flex:none;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--dsh-ntf-chip);color:var(--dsh-ntf-muted);font:inherit;font-size:1.38em;font-weight:500;line-height:1;cursor:pointer;transition:background .12s ease,color .12s ease}
 .dsh-ntf-close:hover{background:var(--dsh-ntf-chip-hover);color:var(--dsh-ntf-text)}
 .dsh-ntf-head .dsh-ntf-close,.dsh-ntf-compact .dsh-ntf-close{align-self:flex-start}
@@ -510,13 +530,16 @@ window.__ModuleLoader__.load({
 @keyframes dsh-ntf-leave{to{opacity:0;transform:translateY(-4px) scale(.99)}}
 @keyframes dsh-ntf-progress{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .dsh-ntf-settings{display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-height:100%;height:100%;min-height:0;overflow:hidden;color:var(--dsw-alias-label-primary);font-size:13px;line-height:20px}
+/* Встроенная карточка страницы «Плагины»: высоту задаёт страница, скроллит она же. */
+.dsh-ntf-settings-embedded{height:auto;max-height:none;overflow:visible}
+.dsh-ntf-settings-embedded .dsh-ntf-settings-scroll{flex:0 0 auto;overflow:visible}
 .dsh-ntf-settings-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 .dsh-ntf-settings-inner{box-sizing:border-box;max-width:960px;padding:24px 28px 40px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 .dsh-ntf-page-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .dsh-ntf-page-icon{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:14px;font-size:24px;line-height:1;background:color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 34%, transparent)}
 .dsh-ntf-page-text{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:2px}
 .dsh-ntf-page-title{margin:0;font-size:20px;font-weight:600;line-height:26px}
-.dsh-ntf-page-sub{margin:0;font-size:12.5px;line-height:18px;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dsh-ntf-page-sub{margin:0;font-size:12.5px;line-height:18px;color:var(--dsw-alias-label-secondary);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:justify;hyphens:auto}
 .dsh-ntf-page-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 .dsh-ntf-chip{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 55%, transparent);border-radius:10px;background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent);color:var(--dsw-alias-state-success-primary);font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;flex:0 0 auto;min-width:0;max-width:100%}
 .dsh-ntf-chip.is-off{border-color:var(--dsw-alias-border-l2);background:color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);color:var(--dsw-alias-label-secondary)}
@@ -528,7 +551,7 @@ window.__ModuleLoader__.load({
 .dsh-ntf-refresh:hover{background:var(--dsw-alias-bg-layer-2)}
 .dsh-ntf-refresh:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh-ntf-refresh:disabled{opacity:.55;cursor:default}
-.dsh-ntf-lead{margin:0;color:var(--dsw-alias-label-secondary);font-size:12.5px;line-height:18px}
+.dsh-ntf-lead{margin:0;color:var(--dsw-alias-label-secondary);font-size:12.5px;line-height:18px;text-align:justify;hyphens:auto}
 .dsh-ntf-group{display:flex;flex-direction:column;gap:12px;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);border-radius:14px;background:var(--dsw-alias-bg-layer-1);padding:16px}
 .dsh-ntf-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .dsh-ntf-group-title{display:flex;align-items:center;gap:8px;margin:0;padding:0;font-size:14px;font-weight:600;line-height:20px}
@@ -539,15 +562,15 @@ window.__ModuleLoader__.load({
 .dsh-ntf-row + .dsh-ntf-row{border-top:1px solid var(--dsw-alias-border-l1)}
 .dsh-ntf-row-text{flex:1;min-width:0}
 .dsh-ntf-row-title{font-size:13px;line-height:20px}
-.dsh-ntf-row-desc{margin-top:2px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
+.dsh-ntf-row-desc{margin-top:2px;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px;text-align:justify;hyphens:auto}
 .dsh-ntf-row-control{display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px}
 .dsh-ntf-switch{position:relative;box-sizing:border-box;width:38px;height:22px;padding:0;border:1px solid var(--dsw-alias-border-l2);border-radius:999px;background:var(--dsw-alias-bg-layer-2);cursor:pointer;transition:background .15s ease,border-color .15s ease}
 .dsh-ntf-switch.is-on{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-brand-primary)}
 .dsh-ntf-switch:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh-ntf-knob{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--dsw-alias-bg-overlay);transition:transform .15s ease}
 .dsh-ntf-switch.is-on .dsh-ntf-knob{transform:translateX(16px)}
-.dsh-ntf-seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:9px;background:var(--dsw-alias-bg-base)}
-.dsh-ntf-seg-btn{appearance:none;height:26px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:18px;white-space:nowrap;cursor:pointer}
+.dsh-ntf-seg{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-base)}
+.dsh-ntf-seg-btn{appearance:none;height:32px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:18px;white-space:nowrap;cursor:pointer}
 .dsh-ntf-seg-btn:hover{color:var(--dsw-alias-label-primary)}
 .dsh-ntf-seg-btn.is-on{background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l1)}
 .dsh-ntf-seg-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
@@ -570,7 +593,7 @@ window.__ModuleLoader__.load({
 .dsh-ntf-stage .dsh-ntf-card{max-width:100%;animation:none;pointer-events:none}
 .dsh-ntf-stage .dsh-ntf-progress{animation-iteration-count:infinite}
 .dsh-ntf-stage .dsh-ntf-card{animation:none;pointer-events:none}
-.dsh-ntf-note{margin:0;padding:0;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px}
+.dsh-ntf-note{margin:0;padding:0;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:17px;text-align:justify;hyphens:auto}
 .dsh-ntf-history{list-style:none;margin:0;padding:0}
 .dsh-ntf-history-row{display:flex;align-items:center;gap:10px;width:100%;padding:7px 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:18px;text-align:left;cursor:pointer}
 .dsh-ntf-history-row:disabled{cursor:default}
@@ -1323,6 +1346,7 @@ window.__ModuleLoader__.load({
         className: `dsh-ntf-switch${props.checked ? ' is-on' : ''}`,
         'aria-checked': props.checked ? 'true' : 'false',
         'aria-label': props.label,
+        title: props.title ?? props.label,
         disabled: props.disabled === true,
         onClick: () => props.onChange(!props.checked),
       }, h('span', { className: 'dsh-ntf-knob' }))
@@ -1335,6 +1359,7 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: `dsh-ntf-seg-btn${option.value === props.value ? ' is-on' : ''}`,
           'aria-pressed': option.value === props.value,
+          title: option.title ?? option.label,
           onClick: () => props.onChange(option.value),
         }, option.label)))
     }
@@ -1408,6 +1433,7 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'dsh-ntf-acc-toggle',
           'aria-expanded': open === true ? 'true' : 'false',
+          title: props.title,
           onClick: toggle,
         },
           h('span', { className: 'dsh-ntf-acc-chevron', 'aria-hidden': 'true' }, open === true ? '▾' : '▸'),
@@ -1431,12 +1457,14 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'dsh-ntf-save',
             disabled: !dirty || props.busy === true,
+            title: t('revertHint'),
             onClick: props.onRevert,
           }, t('revert')),
           h('button', {
             type: 'button',
             className: 'dsh-ntf-save is-primary',
             disabled: !dirty || props.busy === true,
+            title: t('saveHint'),
             onClick: props.onSave,
           }, t('saveSettings'))))
     }
@@ -1494,7 +1522,7 @@ window.__ModuleLoader__.load({
             ? t('systemDenied')
             : null
 
-      return h('section', { className: 'dsh-ntf-settings' },
+      return h('section', { className: `dsh-ntf-settings${props.embedded === true ? ' dsh-ntf-settings-embedded' : ''}` },
         h('style', null, CSS),
         h('div', { className: 'dsh-ntf-settings-scroll' },
           h('div', {
@@ -1520,7 +1548,13 @@ window.__ModuleLoader__.load({
                         done: t('subagentDone'),
                       }))
                   : null,
-                h('button', { type: 'button', className: 'dsh-ntf-refresh', onClick: () => { void controller.refreshPage() } }, t('pageRefresh')))),
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-ntf-refresh',
+                  title: t('pageRefreshHint'),
+                  'aria-label': t('pageRefresh'),
+                  onClick: () => { void controller.refreshPage() },
+                }, t('pageRefresh')))),
             h('p', { className: 'dsh-ntf-lead' }, t('settingsLead')),
             // Группа «Оформление»: тема, шрифт и размер; превью тоста свёрнуто.
             h('section', { className: 'dsh-ntf-group' },
@@ -1533,6 +1567,7 @@ window.__ModuleLoader__.load({
                     className: 'dsh-ntf-select',
                     value: pick(draft.theme, THEMES, 'system'),
                     'aria-label': t('themeLabel'),
+                    title: t('themeLabel'),
                     onChange: event => edit({ theme: pick(event.target.value, THEMES, 'system') }),
                   },
                   h('option', { value: 'system' }, t('themeSystem')),
@@ -1571,6 +1606,7 @@ window.__ModuleLoader__.load({
                     className: 'dsh-ntf-select',
                     value: fontFamily,
                     'aria-label': t('fontFamily'),
+                    title: t('fontFamilyHint'),
                     onChange: event => edit({ fontFamily: pick(event.target.value, FONT_FAMILIES, DEFAULTS.fontFamily) }),
                   },
                   h('option', { value: 'system' }, t('fontSystem')),
@@ -1593,6 +1629,7 @@ window.__ModuleLoader__.load({
                   type: 'button',
                   className: 'dsh-ntf-preview-toggle',
                   'aria-expanded': previewOpen === true ? 'true' : 'false',
+                  title: t('exampleToggleHint'),
                   onClick: () => setPreviewOpen(previewOpen !== true),
                 }, previewOpen === true ? t('hideExample') : t('showExample')),
                 h('div', { className: 'dsh-ntf-preview-body', hidden: previewOpen !== true },
@@ -1628,16 +1665,19 @@ window.__ModuleLoader__.load({
                     h('button', {
                       type: 'button',
                       className: 'dsh-ntf-preview dsh-ntf-kind-done',
+                      title: t('previewDone'),
                       onClick: () => controller.preview('done'),
                     }, h('span', { className: 'dsh-ntf-preview-dot' }), t('previewDone')),
                     h('button', {
                       type: 'button',
                       className: 'dsh-ntf-preview dsh-ntf-kind-attention',
+                      title: t('previewAttention'),
                       onClick: () => controller.preview('attention'),
                     }, h('span', { className: 'dsh-ntf-preview-dot' }), t('previewAttention')),
                     h('button', {
                       type: 'button',
                       className: 'dsh-ntf-preview dsh-ntf-kind-error',
+                      title: t('previewError'),
                       onClick: () => controller.preview('error'),
                     }, h('span', { className: 'dsh-ntf-preview-dot' }), t('previewError'))))),
               h(SaveBar, {
@@ -1690,6 +1730,7 @@ window.__ModuleLoader__.load({
                         step: 5,
                         value: Number(draft.volume) || 0,
                         'aria-label': t('volume'),
+                        title: t('volumeHint'),
                         onChange: event => edit({ volume: Number(event.target.value) || 0 }),
                       }),
                       h('span', { className: 'dsh-ntf-value' }, `${Number(draft.volume) || 0}%`))
@@ -1740,7 +1781,12 @@ window.__ModuleLoader__.load({
                   : null,
                 draft.system === true && systemSupported && permission === 'default'
                   ? h('p', { className: 'dsh-ntf-note' },
-                      h('button', { type: 'button', className: 'dsh-ntf-link', onClick: () => controller.requestPermission() }, t('systemAsk')))
+                      h('button', {
+                        type: 'button',
+                        className: 'dsh-ntf-link',
+                        title: t('permissionHint'),
+                        onClick: () => controller.requestPermission(),
+                      }, t('systemAsk')))
                   : null),
               h(SaveBar, {
                 dirty: dirty.events,
@@ -1771,6 +1817,7 @@ window.__ModuleLoader__.load({
                     type: 'button',
                     className: 'dsh-ntf-preview',
                     disabled: updateBusy,
+                    title: t('updateCheckHint'),
                     onClick: () => {
                       void controller.checkUpdates()
                     },
@@ -1780,6 +1827,7 @@ window.__ModuleLoader__.load({
                         type: 'button',
                         className: 'dsh-ntf-action',
                         disabled: updateBusy,
+                        title: t('updateInstallHint'),
                         onClick: () => {
                           void controller.installUpdate()
                         },
@@ -1795,6 +1843,7 @@ window.__ModuleLoader__.load({
                       type: 'button',
                       className: 'dsh-ntf-action',
                       disabled: !nativeAvailable,
+                      title: t('nativeShowHint'),
                       onClick: () => controller.previewNative(),
                     }, t('nativeShow'))),
                   nativeAvailable ? null : h('p', { className: 'dsh-ntf-note' }, t('nativeUnavailable')))),
@@ -1811,6 +1860,7 @@ window.__ModuleLoader__.load({
                             type: 'button',
                             className: `dsh-ntf-history-row dsh-ntf-kind-${entry.kind}`,
                             disabled: !openable,
+                            title: openable ? t('historyOpenHint') : `${info.title} — ${info.body}`,
                             onClick: openable ? () => controller.openFromToast(entry) : undefined,
                           },
                           h('span', { className: 'dsh-ntf-history-dot' }),
@@ -1829,7 +1879,8 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 className: 'dsh-ntf-save is-danger',
                 disabled: history.length === 0,
-                title: clearArmed ? t('clearConfirm') : t('clear'),
+                title: clearArmed ? t('clearConfirm') : t('clearHint'),
+                'aria-label': clearArmed ? t('clearConfirm') : t('clear'),
                 onClick: () => {
                   if (clearArmed !== true) {
                     setClearArmed(true)
@@ -2776,6 +2827,29 @@ window.__ModuleLoader__.load({
           }))
         } catch (error) {
           console.error('[dsh-notify] панель недоступна:', error)
+        }
+
+        // Секция на странице «Плагины» (п.13.7 гайда): та же страница настроек
+        // уведомлений — плагин виден в карточке, а не только в левой панели.
+        try {
+          ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
+            name: 'plugins.detail.section',
+            id: 'dsh-notify-detail',
+            order: 46,
+            locale: NS,
+          }, function NotifyDetailSection(props) {
+            const subject = props?.subject
+            const packageName =
+              subject?.kind === 'bundle' && typeof subject?.pkg?.name === 'string'
+                ? subject.pkg.name
+                : typeof subject?.id === 'string'
+                  ? subject.id
+                  : ''
+            if (packageName !== 'dsh-notify') return null
+            return h(SettingsPage, { ...props, controller, embedded: true })
+          }))
+        } catch (error) {
+          console.error('[dsh-notify] секция страницы плагина недоступна:', error)
         }
 
         // Строка левой панели: main-панель живёт всегда, а строка — только пока
