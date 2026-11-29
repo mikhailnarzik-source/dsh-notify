@@ -105,6 +105,7 @@ window.__ModuleLoader__.load({
       sound: true,
       gameMode: false,
       subagentInChat: false,
+      subagentChip: true,
       theme: 'system',
       variant: 'card',
       position: 'bottom-right',
@@ -194,6 +195,8 @@ window.__ModuleLoader__.load({
         notificationsHint: 'Плашки в углу окна. Звук настраивается отдельно.',
         subagentInChat: 'Тосты о субагентах в открытом чате',
         subagentInChatHint: 'По умолчанию завершения субагентов не перекрывают чат, в котором вы работаете; включите, чтобы видеть синие плашки и здесь.',
+        subagentChipLabel: 'Постоянный чип субагентов',
+        subagentChipHint: 'Показывать в углу экрана «субагенты: N работают, M завершено», пока есть что считать. Выключите, чтобы плашка не мешала.',
         subagentChip: 'субагенты: {active} {working}, {completed} {done}',
         subagentWorkingOne: 'работает',
         subagentWorkingMany: 'работают',
@@ -356,6 +359,8 @@ window.__ModuleLoader__.load({
         notificationsHint: 'Toasts in a window corner. Sound is configured separately.',
         subagentInChat: 'Subagent toasts in the open chat',
         subagentInChatHint: 'By default subagent completions do not cover the chat you are working in; turn this on to see the blue toasts there too.',
+        subagentChipLabel: 'Persistent subagent chip',
+        subagentChipHint: 'Show “subagents: N working, M finished” in the screen corner while there is something to count. Turn off to hide the chip.',
         subagentChip: 'subagents: {active} {working}, {completed} {done}',
         subagentWorkingOne: 'is working',
         subagentWorkingMany: 'are working',
@@ -810,6 +815,7 @@ window.__ModuleLoader__.load({
         if (typeof parsed.theme === 'string') next.theme = pick(parsed.theme, THEMES, DEFAULTS.theme)
         if (typeof parsed.gameMode === 'boolean') next.gameMode = parsed.gameMode
         if (typeof parsed.subagentInChat === 'boolean') next.subagentInChat = parsed.subagentInChat
+        if (typeof parsed.subagentChip === 'boolean') next.subagentChip = parsed.subagentChip
         if (typeof parsed.system === 'boolean') next.system = parsed.system
         if (typeof parsed.variant === 'string') next.variant = pick(parsed.variant, VARIANTS, DEFAULTS.variant)
         if (typeof parsed.textSize === 'number') next.textSize = pick(parsed.textSize, TEXT_SIZES, DEFAULTS.textSize)
@@ -1282,7 +1288,7 @@ window.__ModuleLoader__.load({
       const fontFamily = pick(settings.fontFamily, FONT_FAMILIES, DEFAULTS.fontFamily)
       const fontStyle = pick(settings.fontStyle, FONT_STYLES, DEFAULTS.fontStyle)
       // Постоянный индикатор субагентов: показывается, пока есть что считать.
-      const subagentChip = subagents.active > 0 || subagents.completed > 0
+      const subagentChip = settings.subagentChip !== false && (subagents.active > 0 || subagents.completed > 0)
         ? h('div', {
             className: `dsh-ntf-subagents${subagents.active > 0 ? '' : ' is-idle'}`,
             role: 'status',
@@ -1390,7 +1396,7 @@ window.__ModuleLoader__.load({
     const GROUP_KEYS = {
       appearance: ['theme', 'variant', 'textSize', 'fontFamily', 'fontStyle'],
       behavior: ['position', 'duration', 'sound', 'volume', 'gameMode'],
-      events: ['notifications', 'subagentInChat', 'system'],
+      events: ['notifications', 'subagentInChat', 'subagentChip', 'system'],
     }
 
     /** Есть ли несохранённые правки в перечисленных полях. */
@@ -1762,6 +1768,12 @@ window.__ModuleLoader__.load({
                     checked: draft.subagentInChat === true,
                     label: t('subagentInChat'),
                     onChange: value => edit({ subagentInChat: value }),
+                  })),
+                h(Row, { title: t('subagentChipLabel'), description: t('subagentChipHint') },
+                  h(Switch, {
+                    checked: draft.subagentChip !== false,
+                    label: t('subagentChipLabel'),
+                    onChange: value => edit({ subagentChip: value }),
                   })),
                 h(Row, { title: t('system'), description: t('systemHint') },
                   h(Switch, {

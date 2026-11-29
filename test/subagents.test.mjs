@@ -249,6 +249,15 @@ test('в чужом чате подавления нет и при выключ�
   }
 })
 
+test('настройка «Постоянный чип субагентов» управляет плашкой', () => {
+  assert.match(SOURCE, /subagentChip: true/, 'в DEFAULTS есть subagentChip: true')
+  assert.match(SOURCE, /settings\.subagentChip !== false/, 'плашка в оверлее уважает настройку')
+  assert.match(SOURCE, /edit\(\{ subagentChip: value \}\)/, 'тумблер пишет настройку')
+  assert.match(SOURCE, /subagentChipLabel/, 'есть подпись тумблера')
+  assert.match(SOURCE, /subagentChipHint/, 'есть подсказка тумблера')
+  assert.match(SOURCE, /events: \['notifications', 'subagentInChat', 'subagentChip', 'system'\]/, 'группа событий сохраняет настройку')
+})
+
 test('запись subagents обновляет счётчик, чип виден в шапке настроек', () => {
   const scenario = bootClient(undefined)
   try {
