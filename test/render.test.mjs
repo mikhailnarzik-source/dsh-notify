@@ -198,7 +198,7 @@ test('чип меняется на «выключено», когда плашк
 test('карточки-секции: группы «Оформление», «Поведение», «События» и «Дополнительно»', () => {
   const page = renderPage(undefined)
   const cards = find(page, (element) => element.type === 'section' && element.props.className === 'dsh-ntf-group')
-  assert.equal(cards.length, 6, 'три группы настроек и три карточки внутри «Дополнительно»')
+  assert.equal(cards.length, 6, 'две группы на виду и четыре карточки внутри «Дополнительно»')
   const titles = find(page, (element) => element.props.className === 'dsh-ntf-group-title').map((element) => texts(element).join(''))
   for (const key of ['Appearance', 'Behavior', 'Events', 'Updates', 'Preview', 'Recent']) {
     assert.ok(titles.includes(key), `заголовок карточки ${key}`)
@@ -234,11 +234,48 @@ test('аккордеоны: «Дополнительно» и «Опасная �
   const inner = find(page, (element) => element.props.className === 'dsh-ntf-settings-inner')[0]
   const last = inner.children.filter((child) => child !== null).at(-1)
   assert.equal(last, danger, 'опасная зона — последний блок страницы')
-  // «Дополнительно» содержит обновления, нативную карточку и журнал.
+  // «Дополнительно» держит формат, расписание, обновления и нативную карточку.
   const more = accordions.find((element) => !element.props.className.includes('is-danger'))
-  for (const key of ['Updates', 'Preview', 'Recent']) {
+  for (const key of ['Appearance', 'Behavior', 'Updates', 'Preview']) {
     assert.ok(texts(more).join(' ').includes(key), `в «Дополнительно» есть ${key}`)
   }
+  // Журнал последних уведомлений — на виду, а не в свёрнутом блоке.
+  const moreBody = find(more, (element) => String(element.props.className ?? '').startsWith('dsh-ntf-acc-body'))[0]
+  assert.equal(texts(moreBody).join(' ').includes('Recent'), false, 'журнала нет в «Дополнительно»')
+})
+
+test('компактные настройки: основное видно, формат и расписание — в «Дополнительно»', () => {
+  const page = renderPage(undefined)
+  const inner = find(page, (element) => element.props.className === 'dsh-ntf-settings-inner')[0]
+  const topLevel = inner.children.filter((child) => child !== null)
+  const moreBody = find(page, (element) => String(element.props.className ?? '').startsWith('dsh-ntf-acc-body') && element.props.hidden === true)[0]
+  assert.ok(moreBody, 'свёрнутое тело «Дополнительно»')
+  const insideAdvanced = (element) => find(moreBody, (node) => node === element).length > 0
+  const groups = find(page, (element) => element.type === 'section' && element.props.className === 'dsh-ntf-group')
+  const groupByTitle = new Map()
+  for (const group of groups) {
+    const title = texts(find(group, (element) => element.props.className === 'dsh-ntf-group-title')[0]).join('')
+    groupByTitle.set(title, group)
+  }
+  // Основное: включение/канал и последние уведомления — вне аккордеона.
+  for (const key of ['Events', 'Recent']) {
+    const group = groupByTitle.get(key)
+    assert.ok(group, `группа ${key}`)
+    assert.equal(topLevel.includes(group), true, `${key} — верхний уровень страницы, не в «Дополнительно»`)
+  }
+  // Формат (внешний вид) и расписание (поведение) — внутри свёрнутого блока.
+  for (const key of ['Appearance', 'Behavior']) {
+    const group = groupByTitle.get(key)
+    assert.ok(group, `группа ${key}`)
+    assert.equal(insideAdvanced(group), true, `${key} — в «Дополнительно»`)
+  }
+  // Ряды сохранения: события — на виду, оформление и поведение — в свёрнутом блоке.
+  const visibleSavebars = topLevel.filter((child) => child.props?.className === 'dsh-ntf-group'
+    && find(child, (node) => node.props?.className === 'dsh-ntf-savebar').length > 0)
+  assert.equal(visibleSavebars.length, 1, 'на виду один ряд сохранения — у «Событий»')
+  // В журнале истории последних уведомлений — на виду, а не в аккордеоне.
+  const historyList = find(page, (element) => element.props.className === 'dsh-ntf-history' || element.props.className === 'dsh-ntf-empty')
+  assert.ok(historyList.length >= 1, 'блок последних уведомлений отрисован')
 })
 
 test('прогрессивное раскрытие: громкость — после включения звука', () => {
