@@ -584,7 +584,7 @@ window.__ModuleLoader__.load({
 .dsh-ntf-range{width:132px;accent-color:var(--dsw-alias-brand-primary)}
 .dsh-ntf-value{width:40px;color:var(--dsw-alias-label-secondary);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
 .dsh-ntf-previews{display:flex;flex-wrap:wrap;gap:8px;padding:0}
-.dsh-ntf-preview{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;cursor:pointer}
+.dsh-ntf-preview{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:9px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;cursor:pointer}
 .dsh-ntf-preview:hover{background:var(--dsw-alias-bg-layer-2)}
 .dsh-ntf-preview:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .dsh-ntf-preview-dot{width:8px;height:8px;border-radius:50%;background:var(--dsh-ntf-accent)}
@@ -631,7 +631,7 @@ window.__ModuleLoader__.load({
 .dsh-ntf-savebar-badge::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
 .dsh-ntf-savebar-badge.is-dirty{border-color:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 55%, transparent);background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);color:var(--dsw-alias-state-warn-primary)}
 .dsh-ntf-savebar-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-left:auto}
-.dsh-ntf-save{appearance:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid var(--dsw-alias-border-l4);border-radius:10px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer}
+.dsh-ntf-save{appearance:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 12px;border:1px solid var(--dsw-alias-border-l4);border-radius:10px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer}
 .dsh-ntf-save:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}
 .dsh-ntf-save:disabled{opacity:.55;cursor:default}
 .dsh-ntf-save:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
