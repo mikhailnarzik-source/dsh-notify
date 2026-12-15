@@ -46,6 +46,8 @@ window.__ModuleLoader__.load({
     /** Состояние свёрнутых разделов страницы настроек. */
     const MORE_OPEN_KEY = 'dsh-notify:more-open'
     const DANGER_OPEN_KEY = 'dsh-notify:danger-open'
+    /** Сколько секунд ждём подтверждения очистки истории, затем снимаем «взвод». */
+    const CLEAR_ARMED_MS = 5000
 
     const VARIANTS = ['compact', 'card', 'banner']
     const POSITIONS = ['bottom-right', 'bottom-left', 'top-right', 'top-left']
@@ -1136,6 +1138,26 @@ window.__ModuleLoader__.load({
             },
           }
         : {}
+      // Пауза автоскрытия, пока пользователь читает тост, навёл курсор или
+      // перешёл клавиатурой к его кнопкам; после ухода таймер досчитывает остаток.
+      const pause = () => {
+        if (typeof props.onPause === 'function') props.onPause(item.uid)
+      }
+      const resume = () => {
+        if (typeof props.onResume === 'function') props.onResume(item.uid)
+      }
+      const hold = {
+        onMouseEnter: pause,
+        onMouseLeave: resume,
+        onFocus: pause,
+        onBlur: event => {
+          const next = event?.relatedTarget
+          const current = event?.currentTarget
+          if (next !== undefined && next !== null && current !== undefined && current !== null
+            && typeof current.contains === 'function' && current.contains(next)) return
+          resume()
+        },
+      }
       const body = h('div', { className: 'dsh-ntf-banner-text' },
         h('div', { className: 'dsh-ntf-title' },
           info.title,
@@ -1156,6 +1178,8 @@ window.__ModuleLoader__.load({
             type: 'button',
             className: 'dsh-ntf-action dsh-ntf-mute' + (props.muted === true ? ' is-on' : ''),
             title: props.muted === true ? t('unmuteAction') : t('muteAction'),
+            'aria-label': props.muted === true ? t('unmuteAction') : t('muteAction'),
+            'aria-pressed': props.muted === true ? 'true' : 'false',
             onClick: event => {
               event.stopPropagation()
               props.onMute(props.muted === true ? 0 : 15)
@@ -1176,6 +1200,7 @@ window.__ModuleLoader__.load({
           onClick: openable ? onOpen : undefined,
           style: { ...look, ...(openable ? { cursor: 'pointer' } : {}) },
           ...keyboard,
+          ...hold,
         },
         h('span', { className: 'dsh-ntf-icon' }, h(Icon, { kind: item.kind, size: 16 })),
         h('div', { className: 'dsh-ntf-compact-body' },
@@ -1199,6 +1224,7 @@ window.__ModuleLoader__.load({
           onClick: openable ? onOpen : undefined,
           style: { ...look, ...(openable ? { cursor: 'pointer' } : {}) },
           ...keyboard,
+          ...hold,
         },
         h('span', { className: 'dsh-ntf-icon' }, h(Icon, { kind: item.kind })),
         h('div', { className: 'dsh-ntf-banner-text' },
@@ -1223,6 +1249,7 @@ window.__ModuleLoader__.load({
         onClick: openable ? onOpen : undefined,
         style: look,
         ...keyboard,
+        ...hold,
       },
       h('div', { className: 'dsh-ntf-head' },
         h('span', { className: 'dsh-ntf-icon' }, h(Icon, { kind: item.kind })),
@@ -1326,6 +1353,8 @@ window.__ModuleLoader__.load({
         fontStyle,
         onClose: controller.dismiss,
         onMute: controller.muteSound,
+        onPause: controller.pauseToast,
+        onResume: controller.resumeToast,
         muted: Date.now() < (settings.mutedUntil ?? 0),
         onOpen: controller.openFromToast,
       })))
@@ -1490,6 +1519,14 @@ window.__ModuleLoader__.load({
       const [draft, setDraft] = React.useState(() => ({ ...DEFAULTS, ...settings }))
       const [previewOpen, setPreviewOpen] = React.useState(false)
       const [clearArmed, setClearArmed] = React.useState(false)
+      const clearTimer = React.useRef(undefined)
+      const disarmClear = () => {
+        if (clearTimer.current !== undefined) {
+          clearTimeout(clearTimer.current)
+          clearTimer.current = undefined
+        }
+      }
+      React.useEffect(() => () => { disarmClear() }, [])
       React.useEffect(() => {
         // The page may have been open for hours; read the current status.
         void controller.refreshUpdate()
@@ -1900,8 +1937,16 @@ window.__ModuleLoader__.load({
                 onClick: () => {
                   if (clearArmed !== true) {
                     setClearArmed(true)
+                    // Подтверждение живёт ограниченное время: случайно
+                    // «взведённая» кнопка не должна оставаться опасной.
+                    disarmClear()
+                    clearTimer.current = setTimeout(() => {
+                      clearTimer.current = undefined
+                      setClearArmed(false)
+                    }, CLEAR_ARMED_MS)
                     return
                   }
+                  disarmClear()
                   controller.clearHistory()
                   setClearArmed(false)
                 },
@@ -1938,6 +1983,12 @@ window.__ModuleLoader__.load({
         typeof Notification === 'function' ? Notification.permission : 'unsupported',
       )
       const timers = new Map()
+      /** Пауза автоскрытия тоста: uid → набор причин (hover, focus). */
+      const paused = new Map()
+      /** Сколько миллисекунд осталось тосту до автоскрытия. */
+      const remaining = new Map()
+      /** Когда запущен текущий таймер автоскрытия тоста. */
+      const autoStartedAt = new Map()
       /** Pending-interaction keys already shown by this page. */
       const reminded = new Set()
       const audio = createAudio()
@@ -2148,6 +2199,9 @@ window.__ModuleLoader__.load({
       function clearAllTimers() {
         for (const timer of timers.values()) clearTimeout(timer)
         timers.clear()
+        paused.clear()
+        remaining.clear()
+        autoStartedAt.clear()
       }
 
       function dismiss(id) {
@@ -2155,10 +2209,59 @@ window.__ModuleLoader__.load({
         const target = current.find(item => item.uid === id)
         if (target === undefined || target.leaving) return
         clearTimer(`auto:${id}`)
+        paused.delete(id)
+        remaining.delete(id)
+        autoStartedAt.delete(id)
         toasts.set(current.map(item => (item.uid === id ? { ...item, leaving: true } : item)))
         setTimer(`leave:${id}`, () => {
           toasts.set(toasts.get().filter(item => item.uid !== id))
         }, 200)
+      }
+
+      /** Запустить (или перезапустить) автоскрытие тоста через `ms` миллисекунд. */
+      function armAutoDismiss(uidValue, ms) {
+        clearTimer(`auto:${uidValue}`)
+        const left = Math.max(0, Math.round(ms))
+        remaining.set(uidValue, left)
+        autoStartedAt.delete(uidValue)
+        if (!(left > 0)) return
+        autoStartedAt.set(uidValue, Date.now())
+        setTimer(`auto:${uidValue}`, () => dismiss(uidValue), left)
+      }
+
+      /** Пауза автоскрытия, пока на тост наведён курсор или внутри него фокус. */
+      function pauseToast(uidValue, reason = 'hover') {
+        const key = `auto:${uidValue}`
+        if (!timers.has(key)) return
+        const reasons = paused.get(uidValue) ?? new Set()
+        if (reasons.has(reason)) return
+        if (reasons.size === 0) {
+          const startedAt = autoStartedAt.get(uidValue)
+          const left = remaining.get(uidValue) ?? 0
+          const elapsed = startedAt === undefined ? 0 : Date.now() - startedAt
+          remaining.set(uidValue, Math.max(0, left - elapsed))
+          autoStartedAt.delete(uidValue)
+          clearTimer(key)
+        }
+        reasons.add(reason)
+        paused.set(uidValue, reasons)
+      }
+
+      /** Продолжить автоскрытие с оставшегося времени, когда курсор и фокус ушли. */
+      function resumeToast(uidValue, reason = 'hover') {
+        const reasons = paused.get(uidValue)
+        if (reasons === undefined) return
+        reasons.delete(reason)
+        if (reasons.size > 0) return
+        paused.delete(uidValue)
+        const item = toasts.get().find(entry => entry.uid === uidValue)
+        if (item === undefined || item.leaving === true || item.unseen === true) {
+          remaining.delete(uidValue)
+          return
+        }
+        const left = remaining.get(uidValue) ?? 0
+        if (left > 0) armAutoDismiss(uidValue, left)
+        else remaining.delete(uidValue)
       }
 
       function openSession(sessionId) {
@@ -2287,6 +2390,9 @@ window.__ModuleLoader__.load({
           if (!next.some(item => item.uid === dropped.uid)) {
             clearTimer(`auto:${dropped.uid}`)
             clearTimer(`leave:${dropped.uid}`)
+            paused.delete(dropped.uid)
+            remaining.delete(dropped.uid)
+            autoStartedAt.delete(dropped.uid)
           }
         }
         toasts.set(next)
@@ -2298,7 +2404,8 @@ window.__ModuleLoader__.load({
         // come back instead of expiring unseen.
         if (toast.unseen === true) return
         if (!(toast.duration > 0)) return
-        setTimer(`auto:${toast.uid}`, () => dismiss(toast.uid), toast.duration)
+        paused.delete(toast.uid)
+        armAutoDismiss(toast.uid, toast.duration)
       }
 
       /** Mirror the Host's self-update status; the release offer comes as a push plate. */
@@ -2684,6 +2791,8 @@ window.__ModuleLoader__.load({
         refreshUpdate,
         refreshPage,
         dismiss,
+        pauseToast,
+        resumeToast,
         dismissPlate,
         reloadPage,
         openFromToast,

@@ -449,3 +449,84 @@ test('обновление больше не рисует свой тост: к�
     controller.dispose()
   }
 })
+
+test('тост: автоскрытие встаёт на паузу при наведении и фокусе и досчитывает остаток', async () => {
+  const { controller } = boot(undefined, { keepController: true })
+  assert.ok(controller !== undefined, 'живой контроллер')
+  try {
+    controller.update({ notifications: true, duration: 260 })
+    controller.ingest({ kind: 'done', sessionId: 'sess-pause', sessionTitle: 'Пауза тоста' })
+    let toast = controller.toasts.get()[0]
+    assert.ok(toast !== undefined, 'тост создан')
+    assert.equal(toast.duration, 260, 'длительность взята из настроек')
+
+    await new Promise((resolve) => setTimeout(resolve, 70))
+    controller.pauseToast(toast.uid, 'hover')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    toast = controller.toasts.get().find((item) => item.uid === toast.uid)
+    assert.ok(toast !== undefined && toast.leaving !== true, 'под курсором тост не исчезает')
+
+    controller.pauseToast(toast.uid, 'focus')
+    controller.resumeToast(toast.uid, 'hover')
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    toast = controller.toasts.get().find((item) => item.uid === toast.uid)
+    assert.ok(toast !== undefined && toast.leaving !== true, 'пока фокус внутри, пауза сохраняется')
+
+    controller.resumeToast(toast.uid, 'focus')
+    await new Promise((resolve) => setTimeout(resolve, 320))
+    toast = controller.toasts.get().find((item) => item.uid === toast.uid)
+    assert.ok(toast === undefined || toast.leaving === true, 'после ухода таймер досчитывает остаток и скрывает тост')
+  } finally {
+    controller.dispose()
+  }
+})
+
+test('тост: кнопка звука подписана для скринридера, карточка ставит таймер на паузу по hover/focus', () => {
+  const { registered, controller } = boot(undefined, { keepController: true })
+  assert.ok(controller !== undefined, 'живой контроллер')
+  try {
+    const calls = []
+    controller.pauseToast = (uid, reason) => { calls.push(['pause', uid, reason]) }
+    controller.resumeToast = (uid, reason) => { calls.push(['resume', uid, reason]) }
+    controller.update({ notifications: true, duration: 0 })
+    controller.ingest({ kind: 'done', sessionId: 'sess-render', sessionTitle: 'Тост для проверки' })
+    const toast = controller.toasts.get()[0]
+    assert.ok(toast !== undefined, 'тост создан')
+    const overlay = registered.find((entry) => entry.options.name === 'shell.overlay')
+    assert.ok(overlay !== undefined, 'слой тостов зарегистрирован')
+    const tree = render(createElement(overlay.component, {}))
+    const mute = find(tree, (element) => element.type === 'button' && String(element.props.className ?? '').includes('dsh-ntf-mute'))[0]
+    assert.ok(mute !== undefined, 'кнопка выключения звука в тосте')
+    assert.equal(typeof mute.props['aria-label'], 'string', 'у кнопки звука есть aria-label')
+    assert.notEqual(mute.props['aria-label'].trim(), '', 'aria-label не пустой')
+    assert.equal(mute.props['aria-pressed'], 'false', 'состояние кнопки звука передано через aria-pressed')
+
+    const card = find(tree, (element) => element.type === 'div' && String(element.props.className ?? '').includes('dsh-ntf-kind-done') && String(element.props.className ?? '').includes('dsh-ntf-card'))[0]
+    assert.ok(card !== undefined, 'карточка тоста')
+    for (const handler of ['onMouseEnter', 'onMouseLeave', 'onFocus', 'onBlur']) {
+      assert.equal(typeof card.props[handler], 'function', `обработчик ${handler} подключён`)
+    }
+    card.props.onMouseEnter()
+    card.props.onMouseLeave()
+    card.props.onFocus()
+    card.props.onBlur({ currentTarget: { contains: () => false }, relatedTarget: null })
+    assert.deepEqual(calls, [
+      ['pause', toast.uid, undefined],
+      ['resume', toast.uid, undefined],
+      ['pause', toast.uid, undefined],
+      ['resume', toast.uid, undefined],
+    ], 'hover и focus ставят и снимают паузу')
+    calls.length = 0
+    card.props.onBlur({ currentTarget: { contains: () => true }, relatedTarget: {} })
+    assert.deepEqual(calls, [], 'переход фокуса между кнопками тоста не снимает паузу')
+  } finally {
+    controller.dispose()
+  }
+})
+
+test('опасная зона: подтверждение очистки истории автоматически снимается через 5 секунд', () => {
+  assert.match(source, /const CLEAR_ARMED_MS = 5000/, 'таймер подтверждения задан')
+  assert.match(source, /clearTimer\.current = setTimeout\(\(\) => \{[\s\S]*?setClearArmed\(false\)[\s\S]*?\}, CLEAR_ARMED_MS\)/, 'взведённая кнопка сама возвращается в исходное состояние')
+  assert.match(source, /disarmClear\(\)[\s\S]*?controller\.clearHistory\(\)/, 'подтверждённая очистка снимает таймер')
+  assert.match(source, /React\.useEffect\(\(\) => \(\) => \{ disarmClear\(\) \}, \[\]\)/, 'таймер очищается при уходе со страницы')
+})
