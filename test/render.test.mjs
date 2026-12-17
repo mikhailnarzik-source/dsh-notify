@@ -327,6 +327,23 @@ test('превью тоста свёрнуто и раскрывается кн�
   assert.equal(find(body, (element) => element.type === 'button').length >= 3, true)
 })
 
+test('превью тоста не ловит фокус и не показывает нерабочие кнопки', () => {
+  const page = renderPage(undefined)
+  const stage = find(page, (element) => element.props?.className === 'dsh-ntf-stage')[0]
+  assert.ok(stage, 'сцена превью есть')
+  const card = find(stage, (element) => typeof element.props?.className === 'string'
+    && element.props.className.split(' ').includes('dsh-ntf-card'))[0]
+  assert.ok(card, 'карточка-пример отрисована')
+  assert.equal(card.props.tabIndex, undefined, 'пример не попадает в Tab-порядок')
+  assert.equal(card.props.onClick, undefined, 'клик по примеру ничего не обещает')
+  assert.equal(card.props.onKeyDown, undefined, 'Enter/Space не запускают действие примера')
+  assert.equal(card.props.role, undefined, 'декоративный пример не объявляется live-плашкой')
+  assert.equal(find(stage, (element) => element.type === 'button').length, 0, 'внутри примера нет кнопок-обманок')
+  const previewBar = find(page, (element) => element.props?.className === 'dsh-ntf-previews')[0]
+  assert.ok(previewBar, 'ряд кнопок проверки остался')
+  assert.equal(find(previewBar, (element) => element.type === 'button').length, 3, 'три реальные кнопки проверки остались')
+})
+
 test('CSS страницы: токены DSH, карточки, шапка, адаптив, состояния', () => {
   const page = renderPage(undefined)
   const css = texts(find(page, (element) => element.type === 'style')[0]).join('')

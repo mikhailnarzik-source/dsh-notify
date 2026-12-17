@@ -323,6 +323,14 @@ export function apply(ctx) {
   const waiters = new Set()
   /** Session id → start of its open turn. */
   const turnStarts = new Map()
+  /** Session id → последний или текущий запуск субагента для карточки подробностей. */
+  const subagentRuns = new Map()
+  /** Child session id → имя и подпись из события subagent/catalog родителя. */
+  const subagentCatalog = new Map()
+  /** Сколько запусков субагентов держим в памяти и в снимке. */
+  const MAX_SUBAGENT_RUNS = 60
+  const MAX_SUBAGENT_DONE = 12
+  const MAX_SUBAGENT_FAILED = 5
   /** Сколько субагентов завершили ход за всё время; счётчик лежит на диске. */
   let completedSubagents = 0
   try {
@@ -344,13 +352,74 @@ export function apply(ctx) {
     }
   }
 
-  /** Текущее состояние субагентов: сколько работают, сколько завершили. */
+  /** Обновить имя запуска из заголовка сессии, когда он доступен. */
+  function refreshSubagentName(run) {
+    const catalog = subagentCatalog.get(run.id)
+    const catalogName = catalog !== undefined ? (catalog.label !== '' ? catalog.label : catalog.name) : ''
+    if (catalogName !== '') {
+      if (run.name !== catalogName) run.name = catalogName
+      return
+    }
+    const cached = titleCache.get(run.id)
+    if (cached !== undefined && cached.title !== '' && run.name !== cached.title) run.name = cached.title
+    void readTitle(run.id, true).then(title => {
+      if (subagentCatalog.has(run.id) || subagentRuns.get(run.id) !== run || title === '' || run.name === title) return
+      run.name = title
+      publish({ kind: 'subagents', silent: true, ...subagentSnapshot() })
+    }).catch(() => {})
+  }
+
+  /** Удалить самые старые завершённые запуски, если карта разрослась. */
+  function trimSubagentRuns() {
+    if (subagentRuns.size <= MAX_SUBAGENT_RUNS) return
+    const finished = [...subagentRuns.values()]
+      .filter(run => run.status !== 'running')
+      .sort((a, b) => a.endedAt - b.endedAt)
+    while (subagentRuns.size > MAX_SUBAGENT_RUNS && finished.length > 0) subagentRuns.delete(finished.shift().id)
+  }
+
+  /** Публичное представление запуска для ленты и карточки. */
+  function publicSubagentRun(run) {
+    return {
+      id: run.id,
+      name: run.name,
+      parentId: run.parentId,
+      depth: run.depth,
+      status: run.status,
+      waiting: run.waiting === true,
+      startedAt: run.startedAt,
+      endedAt: run.endedAt,
+      durationMs: run.durationMs,
+      model: run.model,
+      provider: run.provider,
+      reason: run.reason,
+      message: run.message,
+    }
+  }
+
+  /** Текущее состояние субагентов: счётчики и последние запуски для карточки. */
   function subagentSnapshot() {
     let active = 0
     for (const entry of turnStarts.values()) {
       if (entry.subagent === true) active += 1
     }
-    return { active, completed: completedSubagents }
+    const all = [...subagentRuns.values()]
+    const activeRuns = all
+      .filter(run => run.status === 'running')
+      .sort((a, b) => Number(b.waiting) - Number(a.waiting) || b.startedAt - a.startedAt)
+    const failedRuns = all
+      .filter(run => run.status === 'failed')
+      .sort((a, b) => b.endedAt - a.endedAt)
+      .slice(0, MAX_SUBAGENT_FAILED)
+    const doneRuns = all
+      .filter(run => run.status === 'done')
+      .sort((a, b) => b.endedAt - a.endedAt)
+      .slice(0, MAX_SUBAGENT_DONE)
+    return {
+      active,
+      completed: completedSubagents,
+      runs: [...activeRuns, ...failedRuns, ...doneRuns].map(publicSubagentRun),
+    }
   }
   /** Session id → cached title and the moment it was read. */
   const titleCache = new Map()
@@ -421,6 +490,7 @@ let nativeSpawnTimer = null
       parentSessionId: typeof item.parentSessionId === 'string' ? item.parentSessionId : '',
       active: Number.isFinite(item.active) ? Math.max(0, Math.floor(item.active)) : 0,
       completed: Number.isFinite(item.completed) ? Math.max(0, Math.floor(item.completed)) : 0,
+      runs: Array.isArray(item.runs) ? item.runs.slice(0, MAX_SUBAGENT_RUNS) : [],
       // Внешнее уведомление от другого плагина: источник, тон, заголовок и действия.
       source: typeof item.source === 'string' ? item.source : '',
       tone: typeof item.tone === 'string' ? item.tone : '',
@@ -775,10 +845,10 @@ let nativeSpawnTimer = null
   }
 
   /** Latest log-backed title for a Session, cached for a minute. */
-  async function readTitle(sessionId) {
+  async function readTitle(sessionId, fresh = false) {
     const cached = titleCache.get(sessionId)
     const now = Date.now()
-    if (cached !== undefined && now - cached.at < TITLE_TTL_MS) return cached.title
+    if (!fresh && cached !== undefined && now - cached.at < TITLE_TTL_MS) return cached.title
     const query = ctx.get('sessionQuery')
     if (query === undefined || typeof query.readTitleSnapshots !== 'function') return ''
     try {
@@ -838,11 +908,78 @@ let nativeSpawnTimer = null
     const header = session.header
     if (header === undefined || header === null) return
     const isAgent = header.origin === 'subagent'
-    // Ожидания и инструменты субагента не показываем, а завершение — да;
-    // turn/start нужен для счётчика «субагенты: N работают».
-    if (isAgent && event.type !== 'turn/end' && event.type !== 'turn/start') return
     const sessionId = header.id
     if (typeof sessionId !== 'string') return
+    if (event.type === 'subagent/catalog') {
+      // Родитель объявляет дочернюю сессию: label — человеческое имя задачи,
+      // name — её короткий идентификатор. У сессий субагентов заголовка нет.
+      const data = event.data
+      if (data === null || typeof data !== 'object' || typeof data.childId !== 'string' || data.childId === '') return
+      const label = typeof data.label === 'string' ? clip(data.label, 120) : ''
+      const name = typeof data.name === 'string' ? clip(data.name, 120) : ''
+      subagentCatalog.delete(data.childId)
+      subagentCatalog.set(data.childId, { label, name })
+      if (subagentCatalog.size > 200) {
+        const oldest = subagentCatalog.keys().next()
+        if (!oldest.done) subagentCatalog.delete(oldest.value)
+      }
+      const run = subagentRuns.get(data.childId)
+      const next = label !== '' ? label : name
+      if (run !== undefined && next !== '' && run.name !== next) {
+        run.name = next
+        publish({ kind: 'subagents', silent: true, ...subagentSnapshot() })
+      }
+      return
+    }
+    if (isAgent) {
+      // События субагента не показываем тостами, но по ним обновляем карточку:
+      // модель из запроса, ожидание подтверждения и вложенные субагенты.
+      if (event.type === 'request/context' || event.type === 'request/header') {
+        const data = event.data
+        const config = event.type === 'request/context'
+          ? data
+          : (data !== null && typeof data === 'object' && data.header !== null && typeof data.header === 'object'
+              ? data.header.config
+              : undefined)
+        const model = config !== null && typeof config === 'object' && typeof config.model === 'string' ? config.model : ''
+        const provider = config !== null && typeof config === 'object' && typeof config.provider === 'string' ? config.provider : ''
+        const run = subagentRuns.get(sessionId)
+        if (run !== undefined && model !== '' && (run.model !== clip(model, 80) || run.provider !== clip(provider, 40))) {
+          run.model = clip(model, 80)
+          run.provider = clip(provider, 40)
+          publish({ kind: 'subagents', silent: true, ...subagentSnapshot() })
+        }
+        return
+      }
+      if (event.type === 'approval/asked' || event.type === 'approval/decided') {
+        const run = subagentRuns.get(sessionId)
+        const waiting = event.type === 'approval/asked'
+        if (run !== undefined && run.waiting !== waiting) {
+          run.waiting = waiting
+          publish({ kind: 'subagents', silent: true, ...subagentSnapshot() })
+        }
+        return
+      }
+      if (event.type === 'tool/call') {
+        const data = event.data
+        const run = subagentRuns.get(sessionId)
+        if (data !== null && typeof data === 'object' && data.name === 'ask_user_question'
+          && run !== undefined && run.waiting !== true) {
+          run.waiting = true
+          publish({ kind: 'subagents', silent: true, ...subagentSnapshot() })
+        }
+        return
+      }
+      if (event.type === 'tool/result') {
+        const run = subagentRuns.get(sessionId)
+        if (run !== undefined && run.waiting === true) {
+          run.waiting = false
+          publish({ kind: 'subagents', silent: true, ...subagentSnapshot() })
+        }
+        return
+      }
+      if (event.type !== 'turn/end' && event.type !== 'turn/start') return
+    }
     // The person is asked at the moment the audit event (or the ask_user_question
     // call) is committed; a short grace period keeps auto-rejected approvals quiet.
     if (event.type === 'approval/asked') {
@@ -886,13 +1023,42 @@ let nativeSpawnTimer = null
     if (event.type === 'turn/start') {
       const data = event.data
       const turn = data !== null && typeof data === 'object' ? data.turn : undefined
-      turnStarts.set(sessionId, { at: Number(event.time) || Date.now(), turn, subagent: isAgent })
+      const at = Number.isFinite(event.time) && event.time > 0 ? Number(event.time) : Date.now()
+      turnStarts.set(sessionId, { at, turn, subagent: isAgent })
       if (turnStarts.size > 200) {
         const oldest = turnStarts.keys().next()
         if (!oldest.done) turnStarts.delete(oldest.value)
       }
       // Индикатор «субагенты: N работают» обновляется сразу.
-      if (isAgent) publish({ kind: 'subagents', silent: true, ...subagentSnapshot() })
+      if (isAgent) {
+        const prev = subagentRuns.get(sessionId)
+        const parentId = typeof header.parentSession === 'string' ? header.parentSession : ''
+        const depth = Number.isFinite(header.delegationDepth) ? Math.max(1, Math.floor(header.delegationDepth)) : 1
+        const cachedTitle = titleCache.get(sessionId)
+        const catalog = subagentCatalog.get(sessionId)
+        const catalogName = catalog !== undefined ? (catalog.label !== '' ? catalog.label : catalog.name) : ''
+        const run = {
+          id: sessionId,
+          name: catalogName !== ''
+            ? catalogName
+            : (prev !== undefined && prev.name !== '' ? prev.name : (cachedTitle !== undefined ? cachedTitle.title : '')),
+          parentId,
+          depth,
+          status: 'running',
+          waiting: false,
+          startedAt: at,
+          endedAt: 0,
+          durationMs: 0,
+          model: prev !== undefined ? prev.model : '',
+          provider: prev !== undefined ? prev.provider : '',
+          reason: '',
+          message: '',
+        }
+        subagentRuns.set(sessionId, run)
+        trimSubagentRuns()
+        refreshSubagentName(run)
+        publish({ kind: 'subagents', silent: true, ...subagentSnapshot() })
+      }
       return
     }
     if (event.type !== 'turn/end') return
@@ -901,9 +1067,44 @@ let nativeSpawnTimer = null
     const kind = reason !== null && reason !== undefined && typeof reason.kind === 'string' ? reason.kind : 'completed'
     const started = turnStarts.get(sessionId)
     turnStarts.delete(sessionId)
+    const endedAt = Number.isFinite(event.time) && event.time > 0 ? Number(event.time) : Date.now()
     if (isAgent) {
       completedSubagents += 1
       saveSubagentState()
+      const run = subagentRuns.get(sessionId)
+      if (run !== undefined) {
+        run.endedAt = endedAt
+        run.durationMs = started !== undefined && Number.isFinite(event.time)
+          ? Math.max(0, endedAt - started.at)
+          : Math.max(0, endedAt - run.startedAt)
+        run.waiting = false
+        if (kind === 'completed') {
+          run.status = 'done'
+          run.reason = ''
+          run.message = ''
+        } else if (kind === 'error') {
+          run.status = 'failed'
+          run.reason = 'error'
+          run.message = clip(errorText(reason !== null && typeof reason === 'object' ? reason.error : undefined), 160)
+        } else if (kind === 'max-tokens') {
+          run.status = 'failed'
+          run.reason = 'max-tokens'
+          run.message = ''
+        } else if (kind === 'aborted') {
+          run.status = 'failed'
+          run.reason = 'aborted'
+          run.message = ''
+        } else if (kind === 'blocked') {
+          run.status = 'failed'
+          run.reason = 'blocked'
+          run.message = ''
+        } else {
+          run.status = 'failed'
+          run.reason = 'interrupted'
+          run.message = ''
+        }
+        refreshSubagentName(run)
+      }
       publish({ kind: 'subagents', silent: true, ...subagentSnapshot() })
     }
     const durationMs = started !== undefined && Number.isFinite(event.time)

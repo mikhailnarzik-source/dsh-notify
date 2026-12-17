@@ -46,11 +46,14 @@ window.__ModuleLoader__.load({
     /** Состояние свёрнутых разделов страницы настроек. */
     const MORE_OPEN_KEY = 'dsh-notify:more-open'
     const DANGER_OPEN_KEY = 'dsh-notify:danger-open'
+    const CHIP_COLLAPSED_KEY = 'dsh-notify:subagent-chip-collapsed:v1'
     /** Сколько секунд ждём подтверждения очистки истории, затем снимаем «взвод». */
     const CLEAR_ARMED_MS = 5000
 
     const VARIANTS = ['compact', 'card', 'banner']
     const POSITIONS = ['bottom-right', 'bottom-left', 'top-right', 'top-left']
+    /** Где стоит постоянный чип субагентов: в доке композера или в углу экрана. */
+    const CHIP_PLACEMENTS = ['dock', 'corner']
     const DURATIONS = [4000, 6000, 10000, 0]
     const THEMES = ['system', 'dark', 'light']
     /** Base text size of a toast in px; every inner size is an em multiple of it. */
@@ -108,6 +111,7 @@ window.__ModuleLoader__.load({
       gameMode: false,
       subagentInChat: false,
       subagentChip: true,
+      subagentChipPlacement: 'dock',
       theme: 'system',
       variant: 'card',
       position: 'bottom-right',
@@ -199,11 +203,39 @@ window.__ModuleLoader__.load({
         subagentInChat: 'Тосты о субагентах в открытом чате',
         subagentInChatHint: 'По умолчанию завершения субагентов не перекрывают чат, в котором вы работаете; включите, чтобы видеть синие плашки и здесь.',
         subagentChipLabel: 'Постоянный чип субагентов',
-        subagentChipHint: 'Показывать в углу экрана «субагенты: N работают, M завершено», пока есть что считать. Выключите, чтобы плашка не мешала.',
+        subagentChipHint: 'Показывать «субагенты: N работают, M завершено», пока есть что считать. Клик по тексту открывает карточку с именами, статусами, временем и моделью; шеврон сворачивает до счётчика.',
         subagentChip: 'субагенты: {active} {working}, {completed} {done}',
+        subagentChipCompact: 'субагенты: {active} · {completed}',
+        subagentChipPlacementLabel: 'Где показывать индикатор субагентов',
+        subagentChipPlacementHint: 'Под полем ввода — в общей строке статистики, ничего не перекрывает. В углу экрана — поверх содержимого; плашку можно свернуть до счётчика.',
+        subagentChipPlacementDock: 'Под полем ввода',
+        subagentChipPlacementCorner: 'В углу экрана',
+        subagentChipCollapse: 'Свернуть',
+        subagentChipExpand: 'Развернуть',
         subagentWorkingOne: 'работает',
         subagentWorkingMany: 'работают',
         subagentDone: 'завершено',
+        subagentOpenDetails: 'Подробности о субагентах',
+        subagentPanelTitle: 'Субагенты',
+        subagentClose: 'Закрыть',
+        subagentStateRunning: 'работает',
+        subagentStateWaiting: 'ждёт подтверждения',
+        subagentStateDone: 'готово',
+        subagentStateFailed: 'ошибка',
+        subagentDoneFold: '{count} готово',
+        subagentDoneEmpty: 'Подробности появятся после следующего запуска',
+        subagentNoName: 'Субагент',
+        subagentNested: 'вложенный',
+        subagentReasonError: 'ошибка',
+        subagentReasonMaxTokens: 'лимит токенов',
+        subagentReasonAborted: 'отменён',
+        subagentReasonBlocked: 'заблокирован',
+        subagentReasonInterrupted: 'прерван',
+        subagentPanelCollapse: 'Свернуть до счётчика',
+        subagentPanelExpand: 'Показать полный текст',
+        subagentUnitSecond: 'с',
+        subagentUnitMinute: 'м',
+        subagentUnitHour: 'ч',
         variant: 'Форма плашки',
         variantHint: 'Компактная строка, карточка с подробностями или широкая полоса.',
         variantCompact: 'Строка',
@@ -364,11 +396,39 @@ window.__ModuleLoader__.load({
         subagentInChat: 'Subagent toasts in the open chat',
         subagentInChatHint: 'By default subagent completions do not cover the chat you are working in; turn this on to see the blue toasts there too.',
         subagentChipLabel: 'Persistent subagent chip',
-        subagentChipHint: 'Show “subagents: N working, M finished” in the screen corner while there is something to count. Turn off to hide the chip.',
+        subagentChipHint: 'Show “subagents: N working, M finished” while there is something to count. Click the text for a card with names, states, elapsed time and model; the chevron collapses it to the counter.',
         subagentChip: 'subagents: {active} {working}, {completed} {done}',
+        subagentChipCompact: 'subagents: {active} · {completed}',
+        subagentChipPlacementLabel: 'Where to show the subagent indicator',
+        subagentChipPlacementHint: 'Under the input — in the shared statistics line, covering nothing. In the screen corner — over content; the chip can be collapsed to the counter.',
+        subagentChipPlacementDock: 'Under the input',
+        subagentChipPlacementCorner: 'Screen corner',
+        subagentChipCollapse: 'Collapse',
+        subagentChipExpand: 'Expand',
         subagentWorkingOne: 'is working',
         subagentWorkingMany: 'are working',
         subagentDone: 'finished',
+        subagentOpenDetails: 'Subagent details',
+        subagentPanelTitle: 'Subagents',
+        subagentClose: 'Close',
+        subagentStateRunning: 'working',
+        subagentStateWaiting: 'waiting for approval',
+        subagentStateDone: 'done',
+        subagentStateFailed: 'failed',
+        subagentDoneFold: '{count} done',
+        subagentDoneEmpty: 'Details will appear after the next run',
+        subagentNoName: 'Subagent',
+        subagentNested: 'nested',
+        subagentReasonError: 'error',
+        subagentReasonMaxTokens: 'token limit',
+        subagentReasonAborted: 'cancelled',
+        subagentReasonBlocked: 'blocked',
+        subagentReasonInterrupted: 'interrupted',
+        subagentPanelCollapse: 'Collapse to counter',
+        subagentPanelExpand: 'Show full label',
+        subagentUnitSecond: 's',
+        subagentUnitMinute: 'm',
+        subagentUnitHour: 'h',
         variant: 'Toast shape',
         variantHint: 'A compact line, a card with detail, or a wide strip.',
         variantCompact: 'Line',
@@ -553,9 +613,58 @@ window.__ModuleLoader__.load({
 .dsh-ntf-chip{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border:1px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 55%, transparent);border-radius:10px;background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent);color:var(--dsw-alias-state-success-primary);font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;flex:0 0 auto;min-width:0;max-width:100%}
 .dsh-ntf-chip.is-off{border-color:var(--dsw-alias-border-l2);background:color-mix(in srgb, var(--dsw-alias-label-primary) 7%, transparent);color:var(--dsw-alias-label-secondary)}
 .dsh-ntf-chip-dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:currentColor}
-.dsh-ntf-subagents{box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:1px solid color-mix(in srgb, #5AA7FF 55%, transparent);border-radius:10px;background:color-mix(in srgb, #5AA7FF 16%, transparent);color:var(--dsw-alias-label-primary);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;pointer-events:auto;box-shadow:0 8px 20px -10px color-mix(in srgb, var(--dsw-alias-label-primary) 45%, transparent)}
+.dsh-ntf-subagents{position:relative;box-sizing:border-box;display:inline-flex;align-items:center;max-width:100%;min-width:0;height:28px;padding:0;border:1px solid color-mix(in srgb, #5AA7FF 55%, transparent);border-radius:10px;background:color-mix(in srgb, #5AA7FF 16%, transparent);color:var(--dsw-alias-label-primary);font-size:12px;font-weight:600;line-height:1;white-space:nowrap;pointer-events:auto;box-shadow:0 8px 20px -10px color-mix(in srgb, var(--dsw-alias-label-primary) 45%, transparent);transition:background .12s ease,border-color .12s ease}
+.dsh-ntf-subagents:hover{border-color:color-mix(in srgb, #5AA7FF 75%, transparent);background:color-mix(in srgb, #5AA7FF 24%, transparent)}
 .dsh-ntf-subagents-dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#5AA7FF}
 .dsh-ntf-subagents.is-idle .dsh-ntf-subagents-dot{background:var(--dsw-alias-label-secondary)}
+.dsh-ntf-subagents-btn{appearance:none;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;align-self:stretch;min-width:0;margin:0;padding:0 4px 0 12px;border:0;border-radius:10px 0 0 10px;background:transparent;color:inherit;font:inherit;line-height:1;white-space:nowrap;cursor:pointer}
+.dsh-ntf-subagents-btn:focus-visible,.dsh-ntf-subagents-fold:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.dsh-ntf-subagents-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dsh-ntf-subagents-chevron{flex:0 0 auto;font-size:10px;line-height:1;opacity:.55}
+.dsh-ntf-subagents-fold{appearance:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;align-self:stretch;flex:0 0 auto;width:24px;padding:0;margin:0;border:0;border-left:1px solid color-mix(in srgb, #5AA7FF 28%, transparent);border-radius:0 10px 10px 0;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:background .12s ease}
+.dsh-ntf-subagents-fold:hover{background:color-mix(in srgb, #5AA7FF 16%, transparent)}
+.dsh-ntf-subagents.is-dock{flex:0 0 auto;height:22px;padding:0;border-color:transparent;border-radius:8px;background:transparent;color:var(--dsw-alias-label-tertiary);font-size:12px;font-weight:500;line-height:20px;box-shadow:none}
+.dsh-ntf-subagents.is-dock:hover{border-color:transparent;background:transparent;color:var(--dsw-alias-label-secondary)}
+.dsh-ntf-subagents.is-dock .dsh-ntf-subagents-btn{margin:0;padding:1px 3px 1px 8px;border-radius:8px 0 0 8px;transition:background .12s ease}
+.dsh-ntf-subagents.is-dock .dsh-ntf-subagents-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.dsh-ntf-subagents.is-dock .dsh-ntf-subagents-fold{width:20px;border-left-color:transparent;border-radius:0 8px 8px 0;transition:background .12s ease}
+.dsh-ntf-subagents.is-dock .dsh-ntf-subagents-fold:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.dsh-ntf-subagents.is-dock .dsh-ntf-subagents-chevron{font-size:9px}
+[data-composer-dock]:has(.dsh-ntf-subagents.is-dock){flex-wrap:wrap;row-gap:2px}
+.dsh-ntf-subagents-pop{position:absolute;z-index:2147483601;box-sizing:border-box;display:flex;flex-direction:column;width:min(380px,calc(100vw - 24px));max-height:min(62vh,460px);overflow:hidden;border:1px solid var(--dsw-alias-border-l4);border-radius:14px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary);box-shadow:0 22px 52px -18px color-mix(in srgb, var(--dsw-alias-label-primary) 55%, transparent);font-size:12.5px;font-weight:400;line-height:1.35;text-align:left;white-space:normal;pointer-events:auto;cursor:default}
+.dsh-ntf-subagents-pop.is-above{bottom:calc(100% + 8px)}
+.dsh-ntf-subagents-pop.is-below{top:calc(100% + 8px)}
+.dsh-ntf-subagents-pop.is-right{right:0}
+.dsh-ntf-subagents-pop.is-left{left:0}
+.dsh-ntf-subagents-pop-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--dsw-alias-border-l2)}
+.dsh-ntf-subagents-pop-title{font-size:13px;font-weight:600;line-height:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsh-ntf-subagents-pop-close{appearance:none;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:32px;height:32px;padding:0;margin:0;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:14px;line-height:1;cursor:pointer;transition:background .12s ease,color .12s ease}
+.dsh-ntf-subagents-pop-close:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.dsh-ntf-subagents-pop-close:focus-visible,.dsh-ntf-subagents-done-toggle:focus-visible,.dsh-ntf-subagents-pop-action:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.dsh-ntf-subagents-list{list-style:none;display:flex;flex-direction:column;gap:2px;min-height:0;margin:0;padding:6px 8px;overflow-y:auto;overscroll-behavior:contain}
+.dsh-ntf-subagent{display:grid;grid-template-columns:14px minmax(0,1fr) auto;column-gap:8px;align-items:baseline;padding:6px 6px;border-radius:8px}
+.dsh-ntf-subagent:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.dsh-ntf-subagent-mark{font-size:11px;line-height:17px;text-align:center;color:#5AA7FF}
+.dsh-ntf-subagent.is-nested .dsh-ntf-subagent-mark{color:var(--dsw-alias-label-secondary)}
+.dsh-ntf-subagent.is-done .dsh-ntf-subagent-mark{color:var(--dsw-alias-state-success-primary)}
+.dsh-ntf-subagent.is-failed .dsh-ntf-subagent-mark{color:var(--dsw-alias-state-error-primary, #E05B5B)}
+.dsh-ntf-subagent.is-waiting .dsh-ntf-subagent-mark{color:#E8B341}
+.dsh-ntf-subagent-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.dsh-ntf-subagent-name{font-weight:600;line-height:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dsh-ntf-subagent-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-width:0;color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:15px}
+.dsh-ntf-subagent-state{white-space:nowrap}
+.dsh-ntf-subagent.is-failed .dsh-ntf-subagent-state{color:var(--dsw-alias-state-error-primary, #E05B5B)}
+.dsh-ntf-subagent.is-waiting .dsh-ntf-subagent-state{color:#E8B341}
+.dsh-ntf-subagent-reason{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.dsh-ntf-subagent-time{color:var(--dsw-alias-label-secondary);font-size:11.5px;line-height:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dsh-ntf-subagents-done-toggle{appearance:none;display:flex;align-items:center;gap:8px;width:100%;min-height:32px;margin:2px 0 0;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;font-weight:600;line-height:17px;text-align:left;cursor:pointer;transition:background .12s ease,color .12s ease}
+.dsh-ntf-subagents-done-toggle:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}
+.dsh-ntf-subagents-done-toggle .dsh-ntf-subagent-mark{line-height:17px}
+.dsh-ntf-subagents-done-toggle .dsh-ntf-subagents-chevron{margin-left:auto}
+.dsh-ntf-subagents-empty{margin:0;padding:6px 10px 8px;color:var(--dsw-alias-label-tertiary);font-size:11.5px;line-height:16px}
+.dsh-ntf-subagents-pop-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 10px;border-top:1px solid var(--dsw-alias-border-l2)}
+.dsh-ntf-subagents-pop-action{appearance:none;box-sizing:border-box;height:32px;padding:0 12px;border:1px solid var(--dsw-alias-border-l4);border-radius:10px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;transition:background .12s ease}
+.dsh-ntf-subagents-pop-action:hover{background:var(--dsw-alias-interactive-bg-hover)}
 .dsh-ntf-refresh{appearance:none;height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--dsw-alias-border-l4);background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;font-weight:600;line-height:18px;cursor:pointer}
 .dsh-ntf-refresh:hover{background:var(--dsw-alias-bg-layer-2)}
 .dsh-ntf-refresh:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
@@ -820,6 +929,9 @@ window.__ModuleLoader__.load({
         if (typeof parsed.gameMode === 'boolean') next.gameMode = parsed.gameMode
         if (typeof parsed.subagentInChat === 'boolean') next.subagentInChat = parsed.subagentInChat
         if (typeof parsed.subagentChip === 'boolean') next.subagentChip = parsed.subagentChip
+        if (typeof parsed.subagentChipPlacement === 'string') {
+          next.subagentChipPlacement = pick(parsed.subagentChipPlacement, CHIP_PLACEMENTS, DEFAULTS.subagentChipPlacement)
+        }
         if (typeof parsed.system === 'boolean') next.system = parsed.system
         if (typeof parsed.variant === 'string') next.variant = pick(parsed.variant, VARIANTS, DEFAULTS.variant)
         if (typeof parsed.textSize === 'number') next.textSize = pick(parsed.textSize, TEXT_SIZES, DEFAULTS.textSize)
@@ -1103,6 +1215,9 @@ window.__ModuleLoader__.load({
     function ToastCard(props) {
       const item = props.item
       const info = describe(item)
+      /** Встроенный пример в настройках только показывает вид и не ловит фокус/клики. */
+      const preview = props.preview === true
+      const liveRole = preview ? undefined : item.kind === 'error' ? 'alert' : 'status'
       const textSize = pick(props.textSize, TEXT_SIZES, DEFAULTS.textSize)
       const fontChoice = pick(props.fontFamily, FONT_FAMILIES, DEFAULTS.fontFamily)
       const textStyle = pick(props.fontStyle, FONT_STYLES, DEFAULTS.fontStyle)
@@ -1122,7 +1237,7 @@ window.__ModuleLoader__.load({
       const className = `dsh-ntf-card${shape} dsh-ntf-kind-${item.kind} dsh-ntf-gradient${item.subagent === true ? ' is-subagent' : ''}${item.leaving ? ' is-leaving' : ''}`
       const kindShort = item.kind === 'error' ? t('kindShortError') : item.kind === 'attention' ? t('kindShortAttention') : t('kindShortDone')
       const kindBadge = h('span', { className: `dsh-ntf-kind-chip kind-${item.kind}` }, kindShort)
-      const openable = item.sessionId !== ''
+      const openable = !preview && item.sessionId !== ''
       const onOpen = event => {
         if (event !== undefined) event.stopPropagation()
         props.onOpen(item)
@@ -1163,7 +1278,7 @@ window.__ModuleLoader__.load({
           info.title,
           item.count > 1 ? h('span', { className: 'dsh-ntf-count' }, `×${item.count}`) : null),
         h('div', { className: props.variant === 'card' ? 'dsh-ntf-meta' : 'dsh-ntf-banner-body' }, info.body))
-      const close = h('button', {
+      const close = preview ? null : h('button', {
         type: 'button',
         className: 'dsh-ntf-close',
         'aria-label': t('dismiss'),
@@ -1173,7 +1288,7 @@ window.__ModuleLoader__.load({
           props.onClose(item.uid)
         },
       }, h('span', { 'aria-hidden': true }, '✕'))
-      const mute = props.onMute
+      const mute = !preview && props.onMute
         ? h('button', {
             type: 'button',
             className: 'dsh-ntf-action dsh-ntf-mute' + (props.muted === true ? ' is-on' : ''),
@@ -1196,7 +1311,7 @@ window.__ModuleLoader__.load({
           'data-variant': props.variant,
           'data-theme': props.theme ?? 'system',
           'data-os': OS,
-          role: item.kind === 'error' ? 'alert' : 'status',
+          role: liveRole,
           onClick: openable ? onOpen : undefined,
           style: { ...look, ...(openable ? { cursor: 'pointer' } : {}) },
           ...keyboard,
@@ -1220,7 +1335,7 @@ window.__ModuleLoader__.load({
           'data-variant': props.variant,
           'data-theme': props.theme ?? 'system',
           'data-os': OS,
-          role: item.kind === 'error' ? 'alert' : 'status',
+          role: liveRole,
           onClick: openable ? onOpen : undefined,
           style: { ...look, ...(openable ? { cursor: 'pointer' } : {}) },
           ...keyboard,
@@ -1245,7 +1360,7 @@ window.__ModuleLoader__.load({
         'data-variant': props.variant,
         'data-theme': props.theme ?? 'system',
         'data-os': OS,
-        role: item.kind === 'error' ? 'alert' : 'status',
+        role: liveRole,
         onClick: openable ? onOpen : undefined,
         style: look,
         ...keyboard,
@@ -1302,6 +1417,244 @@ window.__ModuleLoader__.load({
       }, h('span', { 'aria-hidden': true }, '✕')))
     }
 
+    /** Свёрнут ли чип субагентов; выбор запоминается между перезагрузками. */
+    function readChipCollapsed() {
+      try {
+        return window.localStorage.getItem(CHIP_COLLAPSED_KEY) === '1'
+      } catch {
+        return false
+      }
+    }
+
+    function writeChipCollapsed(collapsed) {
+      try {
+        window.localStorage.setItem(CHIP_COLLAPSED_KEY, collapsed ? '1' : '0')
+      } catch {
+        // Закрытое хранилище не должно ломать индикатор.
+      }
+    }
+
+    /** Длительность в коротком виде: «12 с», «2 м 14 с», «1 ч 5 м». */
+    function formatSubagentDuration(ms) {
+      const total = Math.max(0, Math.round((Number.isFinite(ms) ? ms : 0) / 1000))
+      if (total < 60) return `${total} ${t('subagentUnitSecond')}`
+      const minutes = Math.floor(total / 60)
+      const seconds = total % 60
+      if (minutes < 60) {
+        return seconds === 0
+          ? `${minutes} ${t('subagentUnitMinute')}`
+          : `${minutes} ${t('subagentUnitMinute')} ${seconds} ${t('subagentUnitSecond')}`
+      }
+      const hours = Math.floor(minutes / 60)
+      const rest = minutes % 60
+      return rest === 0
+        ? `${hours} ${t('subagentUnitHour')}`
+        : `${hours} ${t('subagentUnitHour')} ${rest} ${t('subagentUnitMinute')}`
+    }
+
+    /** Человеческая причина ошибки/остановки субагента. */
+    function subagentReasonText(run) {
+      let label = ''
+      if (run.reason === 'max-tokens') label = t('subagentReasonMaxTokens')
+      else if (run.reason === 'aborted') label = t('subagentReasonAborted')
+      else if (run.reason === 'blocked') label = t('subagentReasonBlocked')
+      else if (run.reason === 'interrupted') label = t('subagentReasonInterrupted')
+      else if (run.reason === 'error') label = t('subagentReasonError')
+      if (run.message === '') return label
+      return label === '' ? run.message : `${label}: ${run.message}`
+    }
+
+    /**
+     * Постоянный индикатор субагентов. `place` — 'dock' (строка под полем ввода,
+     * ничего не перекрывает) или 'corner' (плавающая плашка в углу оверлея).
+     * Клик по тексту открывает карточку с запусками, шеврон сворачивает текст
+     * до счётчика «работают · завершено»; выбор хранится в localStorage.
+     */
+    function SubagentChip(props) {
+      const controller = props.controller
+      useStore(controller.localeTick)
+      const settings = useStore(controller.settings)
+      const subagents = useStore(controller.subagentStats)
+      const runs = useStore(controller.subagentRuns)
+      const panel = useStore(controller.subagentPanel)
+      const [collapsed, setCollapsed] = React.useState(readChipCollapsed)
+      const [, setTick] = React.useState(0)
+      const rootRef = React.useRef(null)
+      const place = props.place === 'corner' ? 'corner' : 'dock'
+      const placement = pick(settings.subagentChipPlacement, CHIP_PLACEMENTS, DEFAULTS.subagentChipPlacement)
+      const cornerPosition = pick(settings.position, POSITIONS, DEFAULTS.position)
+      const chipEnabled = settings.subagentChip !== false
+      const open = panel.open === true && chipEnabled && placement === place
+      React.useEffect(() => {
+        if (!open || subagents.active === 0) return undefined
+        const timer = setInterval(() => setTick(value => value + 1), 1000)
+        return () => clearInterval(timer)
+      }, [open, subagents.active])
+      React.useEffect(() => {
+        if (!open) return undefined
+        const onKey = (event) => {
+          if (event.key === 'Escape') controller.setSubagentPanel({ open: false })
+        }
+        document.addEventListener('keydown', onKey)
+        return () => document.removeEventListener('keydown', onKey)
+      }, [open, controller])
+      React.useEffect(() => {
+        if (!open) return undefined
+        const onPointerDown = (event) => {
+          const root = rootRef.current
+          if (root !== null && root !== undefined && event.target instanceof Node && root.contains(event.target)) return
+          controller.setSubagentPanel({ open: false })
+        }
+        document.addEventListener('pointerdown', onPointerDown)
+        return () => document.removeEventListener('pointerdown', onPointerDown)
+      }, [open, controller])
+      if (!chipEnabled || placement !== place) return null
+      if (!(subagents.active > 0 || subagents.completed > 0)) return null
+      const full = t('subagentChip', {
+        active: String(subagents.active),
+        working: subagents.active === 1 ? t('subagentWorkingOne') : t('subagentWorkingMany'),
+        completed: String(subagents.completed),
+        done: t('subagentDone'),
+      })
+      const compact = t('subagentChipCompact', {
+        active: String(subagents.active),
+        completed: String(subagents.completed),
+      })
+      const toggle = () => {
+        const next = !collapsed
+        setCollapsed(next)
+        writeChipCollapsed(next)
+      }
+      const toggleOpen = () => {
+        if (open) {
+          controller.setSubagentPanel({ open: false })
+          return
+        }
+        controller.setSubagentPanel({ open: true, showDone: false })
+      }
+      const showCompact = collapsed === true
+      const activeRuns = runs.filter(run => run.status === 'running')
+      const failedRuns = runs.filter(run => run.status === 'failed')
+      const doneRuns = runs.filter(run => run.status === 'done')
+      const doneCount = subagents.completed
+      const showDone = panel.showDone === true
+      const now = Date.now()
+
+      /** Одна строка субагента в карточке. */
+      const renderRun = (run) => {
+        const waiting = run.status === 'running' && run.waiting === true
+        const stateClass = run.status === 'failed'
+          ? 'is-failed'
+          : run.status === 'done'
+            ? 'is-done'
+            : waiting ? 'is-waiting' : 'is-running'
+        const mark = run.status === 'failed' ? '✗' : run.status === 'done' ? '✓' : waiting ? '⏳' : '●'
+        const name = run.name !== '' ? run.name : t('subagentNoName')
+        const stateLabel = run.status === 'failed'
+          ? t('subagentStateFailed')
+          : run.status === 'done'
+            ? t('subagentStateDone')
+            : waiting ? t('subagentStateWaiting') : t('subagentStateRunning')
+        const detail = run.status === 'failed' ? subagentReasonText(run) : ''
+        const duration = formatSubagentDuration(run.status === 'running' ? Math.max(0, now - run.startedAt) : run.durationMs)
+        const meta = [h('span', { key: 'state', className: 'dsh-ntf-subagent-state' }, stateLabel)]
+        if (detail !== '') meta.push(h('span', { key: 'reason', className: 'dsh-ntf-subagent-reason' }, detail))
+        if (run.model !== '') {
+          meta.push(h('span', {
+            key: 'model',
+            className: 'dsh-ntf-subagent-model',
+            title: run.provider !== '' ? `${run.provider} / ${run.model}` : run.model,
+          }, run.model))
+        }
+        if (run.depth > 1) meta.push(h('span', { key: 'nested', className: 'dsh-ntf-subagent-nested' }, t('subagentNested')))
+        return h('li', {
+          key: run.id,
+          className: `dsh-ntf-subagent ${stateClass}${run.depth > 1 ? ' is-nested' : ''}`,
+          style: run.depth > 1 ? { paddingLeft: 6 + (run.depth - 1) * 14 } : undefined,
+        },
+        h('span', { className: 'dsh-ntf-subagent-mark', 'aria-hidden': 'true' }, mark),
+        h('span', { className: 'dsh-ntf-subagent-main' },
+          h('span', { className: 'dsh-ntf-subagent-name', title: name }, name),
+          h('span', { className: 'dsh-ntf-subagent-meta' }, meta)),
+        h('span', { className: 'dsh-ntf-subagent-time' }, duration))
+      }
+
+      // Карточка всегда прижата к правому краю чипа в доке и в правых углах —
+      // так она остаётся в колонке чата при любой ширине подписи. В углах
+      // слева прижимаем к левому краю. Над чипом внизу экрана, под чипом сверху.
+      const panelAbove = place === 'dock' ? true : cornerPosition.startsWith('bottom')
+      const panelRight = place === 'dock' ? true : cornerPosition.endsWith('right')
+
+      const panelNode = open === false ? null : [
+        h('div', {
+          key: 'pop',
+          className: `dsh-ntf-subagents-pop is-${panelAbove ? 'above' : 'below'} is-${panelRight ? 'right' : 'left'}`,
+          role: 'dialog',
+          'aria-label': t('subagentPanelTitle'),
+        },
+        h('div', { className: 'dsh-ntf-subagents-pop-head' },
+          h('span', { className: 'dsh-ntf-subagents-pop-title' }, t('subagentPanelTitle')),
+          h('button', {
+            type: 'button',
+            className: 'dsh-ntf-subagents-pop-close',
+            'aria-label': t('subagentClose'),
+            title: t('subagentClose'),
+            onClick: () => controller.setSubagentPanel({ open: false }),
+          }, h('span', { 'aria-hidden': 'true' }, '✕'))),
+        h('ul', { className: 'dsh-ntf-subagents-list' },
+          activeRuns.map(run => renderRun(run)),
+          failedRuns.map(run => renderRun(run)),
+          doneCount > 0
+            ? h('li', { key: 'done-fold' },
+                h('button', {
+                  type: 'button',
+                  className: 'dsh-ntf-subagents-done-toggle',
+                  'aria-expanded': showDone ? 'true' : 'false',
+                  onClick: () => controller.setSubagentPanel({ showDone: !showDone }),
+                },
+                h('span', { className: 'dsh-ntf-subagent-mark', 'aria-hidden': 'true' }, '✓'),
+                h('span', { className: 'dsh-ntf-subagents-done-label' }, t('subagentDoneFold', { count: String(doneCount) })),
+                h('span', { className: 'dsh-ntf-subagents-chevron', 'aria-hidden': 'true' }, showDone ? '▾' : '▸')))
+            : null,
+          doneCount > 0 && showDone
+            ? (doneRuns.length > 0
+                ? doneRuns.map(run => renderRun(run))
+                : [h('li', { key: 'done-empty' }, h('p', { className: 'dsh-ntf-subagents-empty' }, t('subagentDoneEmpty')))])
+            : null),
+        h('div', { className: 'dsh-ntf-subagents-pop-foot' },
+          h('button', {
+            type: 'button',
+            className: 'dsh-ntf-subagents-pop-action',
+            onClick: toggle,
+          }, t(collapsed ? 'subagentPanelExpand' : 'subagentPanelCollapse')))),
+      ]
+
+      return h('span', {
+        ref: rootRef,
+        className: `dsh-ntf-subagents${subagents.active > 0 ? '' : ' is-idle'}${place === 'dock' ? ' is-dock' : ''}${collapsed ? ' is-collapsed' : ''}${open ? ' is-open' : ''}`,
+        role: 'status',
+      },
+      h('button', {
+        type: 'button',
+        className: 'dsh-ntf-subagents-btn',
+        'aria-label': `${full} — ${t('subagentOpenDetails')}`,
+        'aria-haspopup': 'dialog',
+        'aria-expanded': open ? 'true' : 'false',
+        title: `${full} — ${t('subagentOpenDetails')}`,
+        onClick: toggleOpen,
+      },
+      h('span', { className: 'dsh-ntf-subagents-dot', 'aria-hidden': 'true' }),
+      h('span', { className: 'dsh-ntf-subagents-text', 'data-text': showCompact ? 'compact' : 'full' }, showCompact ? compact : full)),
+      h('button', {
+        type: 'button',
+        className: 'dsh-ntf-subagents-fold',
+        'aria-label': t(collapsed ? 'subagentChipExpand' : 'subagentChipCollapse'),
+        title: t(collapsed ? 'subagentChipExpand' : 'subagentChipCollapse'),
+        onClick: toggle,
+      }, h('span', { className: 'dsh-ntf-subagents-chevron', 'aria-hidden': 'true' }, collapsed ? '▸' : '▾')),
+      panelNode)
+    }
+
     /** The frame-wide stack; the overlay layer stays click-through around each card. */
     function ToastLayer(props) {
       const controller = props.controller
@@ -1309,34 +1662,19 @@ window.__ModuleLoader__.load({
       const settings = useStore(controller.settings)
       const items = useStore(controller.toasts)
       const plates = useStore(controller.plates)
-      const subagents = useStore(controller.subagentStats)
       const variant = pick(settings.variant, VARIANTS, DEFAULTS.variant)
       const position = pick(settings.position, POSITIONS, DEFAULTS.position)
       const theme = resolvedTheme(settings)
       const textSize = pick(settings.textSize, TEXT_SIZES, DEFAULTS.textSize)
       const fontFamily = pick(settings.fontFamily, FONT_FAMILIES, DEFAULTS.fontFamily)
       const fontStyle = pick(settings.fontStyle, FONT_STYLES, DEFAULTS.fontStyle)
-      // Постоянный индикатор субагентов: показывается, пока есть что считать.
-      const subagentChip = settings.subagentChip !== false && (subagents.active > 0 || subagents.completed > 0)
-        ? h('div', {
-            className: `dsh-ntf-subagents${subagents.active > 0 ? '' : ' is-idle'}`,
-            role: 'status',
-          },
-          h('span', { className: 'dsh-ntf-subagents-dot', 'aria-hidden': 'true' }),
-          t('subagentChip', {
-            active: String(subagents.active),
-            working: subagents.active === 1 ? t('subagentWorkingOne') : t('subagentWorkingMany'),
-            completed: String(subagents.completed),
-            done: t('subagentDone'),
-          }))
-        : null
       return h('div', {
         className: `dsh-ntf-layer dsh-ntf-pos-${position}`,
         'aria-live': 'polite',
         'aria-atomic': 'false',
       },
       h('style', null, CSS),
-      subagentChip,
+      h(SubagentChip, { controller, place: 'corner' }),
       plates.map(plate => h(PushPlate, {
         key: `push:${plate.source}`,
         plate,
@@ -1427,7 +1765,7 @@ window.__ModuleLoader__.load({
     const GROUP_KEYS = {
       appearance: ['theme', 'variant', 'textSize', 'fontFamily', 'fontStyle'],
       behavior: ['position', 'duration', 'sound', 'volume', 'gameMode'],
-      events: ['notifications', 'subagentInChat', 'subagentChip', 'system'],
+      events: ['notifications', 'subagentInChat', 'subagentChip', 'subagentChipPlacement', 'system'],
     }
 
     /** Есть ли несохранённые правки в перечисленных полях. */
@@ -1625,6 +1963,16 @@ window.__ModuleLoader__.load({
                     label: t('subagentChipLabel'),
                     onChange: value => edit({ subagentChip: value }),
                   })),
+                h(Row, { title: t('subagentChipPlacementLabel'), description: t('subagentChipPlacementHint') },
+                  h(Segmented, {
+                    label: t('subagentChipPlacementLabel'),
+                    value: pick(draft.subagentChipPlacement, CHIP_PLACEMENTS, DEFAULTS.subagentChipPlacement),
+                    onChange: value => edit({ subagentChipPlacement: value }),
+                    options: [
+                      { value: 'dock', label: t('subagentChipPlacementDock'), title: t('subagentChipPlacementHint') },
+                      { value: 'corner', label: t('subagentChipPlacementCorner'), title: t('subagentChipPlacementHint') },
+                    ],
+                  })),
                 h(Row, { title: t('system'), description: t('systemHint') },
                   h(Switch, {
                     checked: draft.system === true,
@@ -1784,8 +2132,7 @@ window.__ModuleLoader__.load({
                         textSize,
                         fontFamily,
                         fontStyle,
-                        onClose: () => {},
-                        onOpen: () => {},
+                        preview: true,
                       })),
                     h('div', { className: 'dsh-ntf-previews' },
                       h('button', {
@@ -1954,6 +2301,29 @@ window.__ModuleLoader__.load({
         )))
     }
 
+    /** Привести список запусков субагентов от хоста к безопасному виду. */
+    function normalizeSubagentRuns(value) {
+      if (!Array.isArray(value)) return []
+      return value
+        .filter(run => run !== null && typeof run === 'object' && typeof run.id === 'string' && run.id !== '')
+        .slice(0, 24)
+        .map(run => ({
+          id: run.id.slice(0, 120),
+          name: typeof run.name === 'string' ? run.name.slice(0, 120) : '',
+          parentId: typeof run.parentId === 'string' ? run.parentId.slice(0, 120) : '',
+          depth: Number.isFinite(run.depth) ? Math.min(8, Math.max(1, Math.floor(run.depth))) : 1,
+          status: run.status === 'running' || run.status === 'failed' ? run.status : 'done',
+          waiting: run.waiting === true,
+          startedAt: Number.isFinite(run.startedAt) ? Math.max(0, Math.floor(run.startedAt)) : 0,
+          endedAt: Number.isFinite(run.endedAt) ? Math.max(0, Math.floor(run.endedAt)) : 0,
+          durationMs: Number.isFinite(run.durationMs) ? Math.max(0, Math.floor(run.durationMs)) : 0,
+          model: typeof run.model === 'string' ? run.model.slice(0, 80) : '',
+          provider: typeof run.provider === 'string' ? run.provider.slice(0, 40) : '',
+          reason: typeof run.reason === 'string' ? run.reason.slice(0, 40) : '',
+          message: typeof run.message === 'string' ? run.message.slice(0, 160) : '',
+        }))
+    }
+
     /** Everything the two surfaces share: settings, toast stack, feed and sound. */
     function createController(ctx) {
       const settings = createStore(readSettings())
@@ -1978,6 +2348,13 @@ window.__ModuleLoader__.load({
       const plates = createStore([])
       /** Счётчик субагентов от хоста: сколько работают и сколько завершили. */
       const subagentStats = createStore({ active: 0, completed: 0 })
+      /** Последние и текущие запуски субагентов для карточки подробностей. */
+      const subagentRuns = createStore([])
+      /** Состояние карточки субагентов: открыта ли и развёрнут ли список готовых. */
+      const subagentPanel = createStore({ open: false, showDone: false })
+      const setSubagentPanel = (patch) => {
+        subagentPanel.set({ ...subagentPanel.get(), ...patch })
+      }
       const localeTickStore = createStore(0)
       const permissionStore = createStore(
         typeof Notification === 'function' ? Notification.permission : 'unsupported',
@@ -2044,6 +2421,9 @@ window.__ModuleLoader__.load({
       function update(patch) {
         settings.set({ ...settings.get(), ...patch })
         persistSettings()
+        // Профиль — основной источник настроек: без отправки на хост смена
+        // порта при перезапуске DSH теряла бы выбор пользователя.
+        void pushSettingsToHost()
         void syncPresentation()
       }
 
@@ -2563,6 +2943,7 @@ window.__ModuleLoader__.load({
               ? Math.max(0, Math.floor(item.completed))
               : Math.max(0, subagentStats.get().completed),
           })
+          if (Array.isArray(item.runs)) subagentRuns.set(normalizeSubagentRuns(item.runs))
           return
         }
         // The companion reported that "open" was pressed on a native card.
@@ -2740,15 +3121,6 @@ window.__ModuleLoader__.load({
               epoch = payloadEpoch
             }
             if (typeof payload.cursor === 'number' && Number.isFinite(payload.cursor)) cursor = payload.cursor
-            // Каждый ответ ленты несёт актуальный счётчик субагентов.
-            if (payload.subagents !== null && typeof payload.subagents === 'object') {
-              subagentStats.set({
-                active: Number.isFinite(payload.subagents.active) ? Math.max(0, Math.floor(payload.subagents.active)) : 0,
-                completed: Number.isFinite(payload.subagents.completed)
-                  ? Math.max(0, Math.floor(payload.subagents.completed))
-                  : Math.max(0, subagentStats.get().completed),
-              })
-            }
             // A restarted Host resets the sequence; re-open with a baseline so the
             // still-waiting interactions it reports are delivered again.
             if (payload.reset === true) cursor = null
@@ -2757,6 +3129,17 @@ window.__ModuleLoader__.load({
             }
             if (Array.isArray(payload.pending)) {
               for (const item of payload.pending) ingestPending(item)
+            }
+            // Снимок субагентов — самый свежий: применяем его после элементов
+            // ленты, чтобы старые записи не перетёрли актуальные запуски.
+            if (payload.subagents !== null && typeof payload.subagents === 'object') {
+              subagentStats.set({
+                active: Number.isFinite(payload.subagents.active) ? Math.max(0, Math.floor(payload.subagents.active)) : 0,
+                completed: Number.isFinite(payload.subagents.completed)
+                  ? Math.max(0, Math.floor(payload.subagents.completed))
+                  : Math.max(0, subagentStats.get().completed),
+              })
+              if (Array.isArray(payload.subagents.runs)) subagentRuns.set(normalizeSubagentRuns(payload.subagents.runs))
             }
             failures = 0
           } catch {
@@ -2781,6 +3164,9 @@ window.__ModuleLoader__.load({
         plates,
         history,
         subagentStats,
+        subagentRuns,
+        subagentPanel,
+        setSubagentPanel,
         localeTick: localeTickStore,
         permission: permissionStore,
         nativeState,
@@ -2912,6 +3298,16 @@ window.__ModuleLoader__.load({
           order: 60,
         }, function NotifySessionTracker(props) {
           return h(SessionTracker, { ...props, controller })
+        }))
+
+        // Чип субагентов по умолчанию живёт в строке статистики под полем
+        // ввода: там его место выделено вёрсткой, и он ничего не перекрывает.
+        ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
+          name: 'conversation.composer.dock',
+          id: 'notify.subagent-chip',
+          order: 62,
+        }, function NotifySubagentChip(props) {
+          return h(SubagentChip, { ...props, controller, place: 'dock' })
         }))
 
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
